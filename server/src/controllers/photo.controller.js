@@ -4,6 +4,7 @@ import { configureCloudinary } from "../config/cloudinary.js";
 import { ApiError } from "../utils/apiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { sendSuccess } from "../utils/apiResponse.js";
+import { calculateProfileCompleteness } from "../utils/profileCompleteness.js";
 
 const uploadBuffer = (cloudinary, buffer) => new Promise((resolve, reject) => {
   const stream = cloudinary.uploader.upload_stream(
@@ -19,10 +20,9 @@ export const uploadProfilePhoto = asyncHandler(async (req, res) => {
   // Re-encoding with Sharp removes EXIF and other source metadata before upload.
   const cleanBuffer = await sharp(req.file.buffer).rotate().webp({ quality: 86 }).toBuffer();
   const uploaded = await uploadBuffer(cloudinary, cleanBuffer);
-  const user = await User.findByIdAndUpdate(
-    req.user._id,
-    { $set: { photoUrl: uploaded.secure_url } },
-    { new: true }
-  ).select("-passwordHash");
+  const user = await User.findById(req.user._id);
+  user.photoUrl = uploaded.secure_url;
+  user.completeness = calculateProfileCompleteness(user);
+  await user.save();
   sendSuccess(res, { photoUrl: uploaded.secure_url, user }, "Profile photo updated");
 });
