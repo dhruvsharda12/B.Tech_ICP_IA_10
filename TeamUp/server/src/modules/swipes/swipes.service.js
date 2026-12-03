@@ -58,8 +58,11 @@ export function createSwipesService({
     }
 
     if (targetType === 'USER') {
-      const targetUser = await User.findById(tid).select('_id name displayName photoUrl roles isBanned').lean();
-      if (!targetUser || targetUser.isBanned) {
+      if (!(event.participants ?? []).some((p) => String(p.userId) === targetId)) {
+        throw new ApiError(404, 'TARGET_NOT_FOUND', 'Builder unavailable');
+      }
+      const targetUser = await User.findById(tid).select('_id name displayName photoUrl roles role isBanned').lean();
+      if (!targetUser || targetUser.isBanned || targetUser.role !== 'BUILDER') {
         throw new ApiError(404, 'TARGET_NOT_FOUND', 'Builder unavailable');
       }
       if (safety?.isBlocked && await safety.isBlocked(userId, targetId)) {
@@ -79,13 +82,17 @@ export function createSwipesService({
         existing.action = action;
         existing.createdAt = new Date();
         await existing.save();
-      } else if (existing.action !== action && action === 'PASS') {
+      } else if (existing.action !== action) {
         // Idempotency: preserve existing LIKE/SUPER without downgrading silently unless already PASS
         return { matched: false, matchId: null, action: existing.action, duplicate: true };
       }
 
+      const persisted = await Swipe.findOne({ eventId: eid, fromUser: uid, targetType, targetId: tid }).lean();
+      if (!persisted || persisted.action !== action) {
+        return { matched: false, matchId: null, action: persisted?.action, duplicate: true };
+      }
+      if (deckCache) await deckCache.invalidate({ eventId, userId });
       if (action === 'PASS') {
-        if (deckCache) await deckCache.invalidate({ eventId, userId });
         return { matched: false, matchId: null, action: 'PASS' };
       }
 
@@ -248,6 +255,7 @@ export function createSwipesService({
     if (!lastPass) {
       throw new ApiError(404, 'NO_PASS_TO_UNDO', 'No recent pass found to undo');
     }
+    if (deckCache) await deckCache.invalidate({ eventId: String(lastPass.eventId), userId });
     return {
       undone: true,
       targetType: lastPass.targetType,
