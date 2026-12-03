@@ -7,15 +7,22 @@ import {
   listMatchesController,
   undoSwipeController,
 } from './matching.controller.js';
+import {
+  validateDeckQuery,
+  validateEventIdParam,
+  validateMatchIdParam,
+  validateSwipeBody,
+  validateUndoBody,
+} from './validation.js';
 
 export function createMatchingRouter({ authMiddleware = requireAuth } = {}) {
   const router = Router();
 
-  router.get('/events/:id/deck', authMiddleware, getEventDeckController);
-  router.post('/events/:id/swipes', authMiddleware, createSwipeController);
-  router.post('/swipes/undo', authMiddleware, undoSwipeController);
+  router.get('/events/:id/deck', authMiddleware, validateEventIdParam, validateDeckQuery, getEventDeckController);
+  router.post('/events/:id/swipes', authMiddleware, validateEventIdParam, validateSwipeBody, createSwipeController);
+  router.post('/swipes/undo', authMiddleware, validateUndoBody, undoSwipeController);
   router.get('/matches', authMiddleware, listMatchesController);
-  router.get('/matches/:id', authMiddleware, getMatchByIdController);
+  router.get('/matches/:id', authMiddleware, validateMatchIdParam, getMatchByIdController);
 
   return router;
 }
