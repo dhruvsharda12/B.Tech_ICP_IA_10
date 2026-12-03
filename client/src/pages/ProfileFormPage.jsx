@@ -9,7 +9,8 @@ const roles = ["FRONTEND","BACKEND","FULLSTACK","ML","DESIGN","MOBILE","DEVOPS",
 const slots = ["WEEKDAY_MORNING","WEEKDAY_EVE","WEEKEND_DAY","WEEKEND_EVE"];
 const initialForm = {
   headline:"", roles:[], interests:"", availability:[], experienceLevel:1,
-  college:"", city:"", whatToBuild:"", skills:[]
+  college:"", city:"", whatToBuild:"", skills:[],
+  links:{ github:"", linkedin:"", portfolio:"" }
 };
 
 export default function ProfileFormPage() {
@@ -40,6 +41,7 @@ export default function ProfileFormPage() {
       college:profile.college || "",
       city:profile.city || "",
       whatToBuild:profile.whatToBuild || "",
+      links:profile.links || { github:"", linkedin:"", portfolio:"" },
       skills:(profile.skills || []).map((item) => ({
         skillId:item.skillId?._id || item.skillId,
         level:item.level
@@ -50,6 +52,10 @@ export default function ProfileFormPage() {
   const update = (event) => setForm((current) => ({
     ...current,
     [event.target.name]:event.target.name === "experienceLevel" ? Number(event.target.value) : event.target.value
+  }));
+  const updateLink = (event) => setForm((current) => ({
+    ...current,
+    links:{ ...current.links, [event.target.name]:event.target.value }
   }));
   const toggleValue = (field,value) => setForm((current) => ({
     ...current,
@@ -118,6 +124,15 @@ export default function ProfileFormPage() {
             <label className="block text-sm font-semibold">Headline<input name="headline" maxLength="140" value={form.headline} onChange={update} placeholder="e.g. Backend developer building useful products" className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" /></label>
             <div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-semibold">College<input name="college" value={form.college} onChange={update} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" /></label><label className="block text-sm font-semibold">City<input name="city" value={form.city} onChange={update} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" /></label></div>
             <label className="block text-sm font-semibold">Experience level<select name="experienceLevel" value={form.experienceLevel} onChange={update} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3">{[1,2,3,4].map((n) => <option key={n} value={n}>Level {n}</option>)}</select></label>
+            <fieldset className="rounded-2xl border border-slate-200 p-4">
+              <legend className="px-1 text-sm font-semibold">Your links</legend>
+              <p className="mb-3 text-xs text-slate-500">These links are private and are not shown on your public profile until the matching module confirms a mutual match.</p>
+              <div className="space-y-3">
+                <label className="block text-sm font-medium">GitHub<input name="github" type="url" value={form.links.github} onChange={updateLink} placeholder="https://github.com/username" className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3" /></label>
+                <label className="block text-sm font-medium">LinkedIn<input name="linkedin" type="url" value={form.links.linkedin} onChange={updateLink} placeholder="https://linkedin.com/in/username" className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3" /></label>
+                <label className="block text-sm font-medium">Portfolio<input name="portfolio" type="url" value={form.links.portfolio} onChange={updateLink} placeholder="https://yourportfolio.example" className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3" /></label>
+              </div>
+            </fieldset>
           </>}
           {step === 1 && <>
             <fieldset><legend className="text-sm font-semibold">Choose your skills and proficiency level</legend><div className="mt-3 grid gap-3 sm:grid-cols-2">{skillsQuery.data?.map((skill) => {
