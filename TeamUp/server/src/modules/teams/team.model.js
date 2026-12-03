@@ -22,7 +22,7 @@ const teamSchema = new Schema({
 }, { versionKey: false });
 
 teamSchema.index({ eventId: 1, status: 1 });
-teamSchema.index({ eventId: 1, 'members.userId': 1 });
+teamSchema.index({ eventId: 1, 'members.userId': 1 }, { unique: true, partialFilterExpression: { 'members.userId': { $exists: true } } });
 
 export function registerTeamModel(connection) {
   return connection.models.Team ?? connection.model('Team', teamSchema, 'teams');
