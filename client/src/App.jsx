@@ -9,6 +9,7 @@ import EventsPage from "./pages/EventsPage.jsx";
 import EventDetailsPage from "./pages/EventDetailsPage.jsx";
 import ProfileFormPage from "./pages/ProfileFormPage.jsx";
 import PublicProfilePage from "./pages/PublicProfilePage.jsx";
+import MyProfilePage from "./pages/MyProfilePage.jsx";
 import OrganiserEventForm from "./pages/OrganiserEventForm.jsx";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30000 } } });
@@ -23,6 +24,7 @@ function AppRoutes() {
       <Route path="/events" element={<EventsPage />} />
       <Route path="/events/:id" element={<EventDetailsPage />} />
       <Route path="/onboarding" element={<ProfileFormPage />} />
+      <Route path="/profile" element={<MyProfilePage />} />
       <Route path="/profile/edit" element={<ProfileFormPage />} />
     </Route>
     <Route element={<ProtectedRoute roles={["ORGANISER"]} />}>
