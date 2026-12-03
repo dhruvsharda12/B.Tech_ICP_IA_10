@@ -161,6 +161,24 @@ test("foundation API enforces authentication, profiles, events and organiser app
       themes: ["AI"],
       status: "PUBLISHED"
     });
+    const organiserToken = approvedLogin.body.data.accessToken;
+
+    await t.test("event owner can update their event", async () => {
+      const response = await request(app)
+        .patch(`/api/v1/events/${event._id}`)
+        .set("Authorization", `Bearer ${organiserToken}`)
+        .send({ description: "Updated by the owner" });
+      assert.equal(response.status, 200);
+      assert.equal(response.body.data.event.description, "Updated by the owner");
+    });
+
+    await t.test("another account cannot update an organiser's event", async () => {
+      const response = await request(app)
+        .patch(`/api/v1/events/${event._id}`)
+        .set("Authorization", `Bearer ${builderToken}`)
+        .send({ description: "Not allowed" });
+      assert.equal(response.status, 403);
+    });
 
     const joined = await request(app)
       .post(`/api/v1/events/${event._id}/join`)
