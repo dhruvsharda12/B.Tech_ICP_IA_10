@@ -96,6 +96,12 @@ Response (`200 OK`):
 ### `GET /api/v1/matches` & `GET /api/v1/matches/:id`
 Returns active matches enriched with `partner`, `team`, `compatibilityScore`, `scoreBreakdown`, `reasons`, `chatConversationId`, and `unreadCount` (supplied by Member 4).
 
+### `GET /api/v1/events/:id/matching/stats`
+Returns per-event matching stats (`likesSent`, `superLikesSent`, `passesSent`, `activePassCooldowns`, `matchesCount`) and live `quota` status for the authenticated user.
+
+### Local Demo Seed Script
+Run `npm run seed` inside `Tanmay-Member-2/server/` to idempotently seed a sample event, Aman, Sara (score 64), Kabir, and the `Neural Ninjas` team.
+
 ---
 
 ## 2. Member 3 (Team Management) Integration Points
