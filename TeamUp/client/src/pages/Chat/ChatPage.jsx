@@ -15,6 +15,7 @@ export default function ChatPage({ inviteToTeam }) {
   const cache = useQueryClient();
   const navigate = useNavigate();
   const conversations = list.data?.pages.flatMap((page) => page.items) ?? [];
+  const showPreview = list.isSuccess && !conversations.length && !list.hasNextPage;
 
   function onBlocked() {
     navigate('/chat', { replace: true });
@@ -49,7 +50,12 @@ export default function ChatPage({ inviteToTeam }) {
         ? <Conversation key={matchId} conversation={selection.data} user={session}
           status={status} inviteToTeam={inviteToTeam} onBlocked={onBlocked} />
         : <section className="panel empty-conversation">
-          {matchId ? <PageState query={selection} /> : <p className="muted">Choose a conversation to start chatting.</p>}
+          {matchId ? <PageState query={selection} /> : showPreview ? <div className="w-full max-w-md grid gap-4 p-5 text-left">
+            <div><p className="text-xs font-bold uppercase tracking-wide text-indigo-700">Sample conversation · preview only</p><h2 className="text-xl font-extrabold mt-1">Your next team starts here</h2><p className="muted text-sm">This is an example, not a real message or unread notification.</p></div>
+            <div className="rounded-xl bg-slate-100 p-3 text-sm"><strong>Example teammate</strong><p>Hey! I’m building an AI project. Would you like to team up?</p></div>
+            <div className="rounded-xl bg-indigo-50 p-3 text-sm"><strong>Example reply</strong><p>Absolutely! Let’s discuss our roles and project idea.</p></div>
+            <Link className="primary" to="/events">Find real teammates →</Link>
+          </div> : <p className="muted">Choose a conversation to start chatting.</p>}
         </section>}
     </div>
   </>;
