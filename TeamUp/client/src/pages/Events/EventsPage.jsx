@@ -1,0 +1,272 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import CreateTeamModal from '../../components/teams/CreateTeamModal.jsx';
+import { useCreateEvent, useEvent, useEvents, useJoinEvent, useLeaveEvent } from '../../features/events/queries.js';
+import { useSession } from '../../store/session.js';
+
+const ROLES = ['FRONTEND', 'BACKEND', 'FULLSTACK', 'ML', 'DESIGN', 'MOBILE', 'DEVOPS', 'PITCH/PM'];
+
+export function EventsPage() {
+  const user = useSession((s) => s.user);
+  const [search, setSearch] = useState('');
+  const [showCreate, setShowCreate] = useState(false);
+  const [form, setForm] = useState({
+    name: '', description: '', location: 'Hybrid', teamMin: 2, teamMax: 4, themes: 'AI, EdTech',
+    startAt: '', endAt: '', teamDeadline: '',
+  });
+  const eventsQuery = useEvents(search);
+  const createEvent = useCreateEvent();
+
+  const canCreate = user?.role === 'ADMIN' || (user?.role === 'ORGANISER' && user?.isApproved);
+
+  function handleCreate(e) {
+    e.preventDefault();
+    const now = Date.now();
+    createEvent.mutate({
+      name: form.name,
+      description: form.description,
+      location: form.location,
+      teamMin: Number(form.teamMin),
+      teamMax: Number(form.teamMax),
+      themes: form.themes.split(',').map((t) => t.trim()).filter(Boolean),
+      startAt: form.startAt || new Date(now + 2 * 86400000).toISOString(),
+      endAt: form.endAt || new Date(now + 4 * 86400000).toISOString(),
+      teamDeadline: form.teamDeadline || new Date(now + 5 * 86400000).toISOString(),
+    }, {
+      onSuccess() {
+        setShowCreate(false);
+        setForm({ ...form, name: '', description: '' });
+      },
+    });
+  }
+
+  const items = eventsQuery.data?.items ?? [];
+
+  return (
+    <div className="grid gap-5">
+      <div className="page-title">
+        <div>
+          <h1>Hackathons</h1>
+          <p className="muted text-sm">Pick an event, set your team role needs, and start swiping.</p>
+        </div>
+        {canCreate && (
+          <button type="button" className="primary" onClick={() => setShowCreate((v) => !v)}>
+            {showCreate ? 'Cancel' : '+ Create Hackathon'}
+          </button>
+        )}
+      </div>
+
+      {user?.role === 'ORGANISER' && !user?.isApproved && (
+        <p className="connection">Your organiser account is awaiting admin approval before creating events.</p>
+      )}
+
+      {showCreate && (
+        <form onSubmit={handleCreate} className="panel p-5 grid gap-3">
+          <h2 className="text-base font-extrabold">New Hackathon Space</h2>
+          <div className="grid sm:grid-cols-2 gap-3 text-sm">
+            <input
+              required
+              placeholder="Event name (e.g. GLA HackFest 2026)"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              className="rounded-lg border border-[#ccc7e2] px-3 py-2"
+            />
+            <input
+              placeholder="Themes (comma-separated)"
+              value={form.themes}
+              onChange={(e) => setForm({ ...form, themes: e.target.value })}
+              className="rounded-lg border border-[#ccc7e2] px-3 py-2"
+            />
+          </div>
+          <textarea
+            rows={2}
+            placeholder="Event description"
+            value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+          />
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+            <label className="grid gap-1">
+              <span>Min team size</span>
+              <input type="number" min={1} max={10} value={form.teamMin} onChange={(e) => setForm({ ...form, teamMin: e.target.value })} className="rounded-lg border border-[#ccc7e2] px-3 py-2" />
+            </label>
+            <label className="grid gap-1">
+              <span>Max team size</span>
+              <input type="number" min={2} max={10} value={form.teamMax} onChange={(e) => setForm({ ...form, teamMax: e.target.value })} className="rounded-lg border border-[#ccc7e2] px-3 py-2" />
+            </label>
+            <label className="grid gap-1">
+              <span>Location</span>
+              <input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} className="rounded-lg border border-[#ccc7e2] px-3 py-2" />
+            </label>
+            <label className="grid gap-1">
+              <span>Team deadline</span>
+              <input type="date" value={form.teamDeadline} onChange={(e) => setForm({ ...form, teamDeadline: e.target.value })} className="rounded-lg border border-[#ccc7e2] px-3 py-2" />
+            </label>
+          </div>
+          {createEvent.isError && <p className="feedback text-sm">{createEvent.error.message}</p>}
+          <button type="submit" className="primary w-fit" disabled={createEvent.isPending}>
+            {createEvent.isPending ? 'Creating…' : 'Publish Hackathon'}
+          </button>
+        </form>
+      )}
+
+      <input
+        type="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Search hackathons by name, theme, or location…"
+        className="rounded-xl border border-[#ccc7e2] bg-white px-4 py-2.5 text-sm"
+      />
+
+      {eventsQuery.isLoading && <p className="muted">Loading hackathons…</p>}
+      {eventsQuery.isError && <p className="feedback">{eventsQuery.error.message}</p>}
+      {!eventsQuery.isLoading && !items.length && (
+        <div className="panel p-8 text-center muted">No hackathons matched your search.</div>
+      )}
+
+      <div className="grid sm:grid-cols-2 gap-4">
+        {items.map((ev) => (
+          <article key={ev.id} className="panel p-5 grid gap-3">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-extrabold">{ev.name}</h2>
+                <p className="text-xs text-[#636178]">
+                  {ev.location} · {ev.participantCount} builders · Teams {ev.teamMin}–{ev.teamMax}
+                </p>
+              </div>
+              {ev.joined && (
+                <span className="rounded-full bg-[#22c55e]/15 text-[#15803d] px-2.5 py-0.5 text-xs font-bold">
+                  Joined
+                </span>
+              )}
+            </div>
+            <p className="text-sm text-[#636178]">{ev.description || 'Open hackathon space.'}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {ev.themes.map((t) => (
+                <span key={t} className="rounded-full bg-[#f1efff] text-[#4f46e5] px-2.5 py-0.5 text-xs font-semibold">{t}</span>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2 pt-2">
+              <Link to={`/events/${ev.id}`} className="primary text-sm">View Event</Link>
+              {ev.joined && !ev.deadlinePassed && (
+                <Link to={`/events/${ev.id}/swipe`} className="secondary text-sm">Open Deck</Link>
+              )}
+              {(user?.role === 'ADMIN' || ev.organiserId === user?.id) && (
+                <Link to={`/org/events/${ev.id}`} className="secondary text-sm">Organiser Dashboard</Link>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function EventDetailPage() {
+  const { id } = useParams();
+  const user = useSession((s) => s.user);
+  const eventQuery = useEvent(id);
+  const joinEvent = useJoinEvent(id);
+  const leaveEvent = useLeaveEvent(id);
+  const [needs, setNeeds] = useState(['BACKEND', 'DESIGN']);
+  const [mode, setMode] = useState('HYBRID');
+  const [showTeamModal, setShowTeamModal] = useState(false);
+
+  const ev = eventQuery.data?.event;
+  if (eventQuery.isLoading) return <p className="muted">Loading event…</p>;
+  if (eventQuery.isError) return <p className="feedback">{eventQuery.error.message}</p>;
+  if (!ev) return null;
+
+  function toggleNeed(r) {
+    setNeeds((prev) => (prev.includes(r) ? prev.filter((x) => x !== r) : [...prev, r]));
+  }
+
+  return (
+    <div className="grid gap-6">
+      <div className="page-title">
+        <div>
+          <Link to="/events" className="text-xs font-bold text-[#4f46e5]">← All hackathons</Link>
+          <h1>{ev.name}</h1>
+          <p className="muted text-sm">
+            {ev.location} · Teams {ev.teamMin}–{ev.teamMax} · Deadline {new Date(ev.teamDeadline).toLocaleDateString()}
+          </p>
+        </div>
+        <div className="actions">
+          {ev.joined && !ev.deadlinePassed && (
+            <Link to={`/events/${ev.id}/swipe`} className="primary">Swipe Ranked Deck →</Link>
+          )}
+          {ev.myTeamId && (
+            <Link to={`/teams/${ev.myTeamId}`} className="secondary">My Team</Link>
+          )}
+          {ev.joined && !ev.myTeamId && !ev.deadlinePassed && (
+            <button type="button" className="secondary" onClick={() => setShowTeamModal(true)}>
+              Create Team
+            </button>
+          )}
+          {(user?.role === 'ADMIN' || ev.organiserId === user?.id) && (
+            <Link to={`/org/events/${ev.id}`} className="secondary">Organiser Stats</Link>
+          )}
+        </div>
+      </div>
+
+      <section className="panel p-5 grid gap-3">
+        <p className="text-sm">{ev.description}</p>
+        <div className="flex flex-wrap gap-2">
+          {ev.themes.map((t) => (
+            <span key={t} className="rounded-full bg-[#f1efff] text-[#4f46e5] px-3 py-1 text-xs font-bold">{t}</span>
+          ))}
+        </div>
+      </section>
+
+      {user?.role === 'BUILDER' && (
+        <section className="panel p-5 grid gap-4">
+          <h2 className="text-base font-extrabold">
+            {ev.joined ? 'Update your team needs for this hackathon' : 'Join this hackathon'}
+          </h2>
+          <div className="flex flex-wrap gap-1.5">
+            {ROLES.map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => toggleNeed(r)}
+                className={`rounded-full px-3 py-1 text-xs font-bold border ${
+                  needs.includes(r)
+                    ? 'bg-[#ff5a5f] text-white border-[#ff5a5f]'
+                    : 'bg-white text-[#1e1b35] border-[#dad6ec]'
+                }`}
+              >
+                Need {r}
+              </button>
+            ))}
+          </div>
+          <label className="grid gap-1 text-sm max-w-xs">
+            <span className="font-semibold">Participation mode</span>
+            <select value={mode} onChange={(e) => setMode(e.target.value)}>
+              <option value="HYBRID">Hybrid</option>
+              <option value="IN_PERSON">In-person</option>
+              <option value="REMOTE">Remote</option>
+            </select>
+          </label>
+          {joinEvent.isError && <p className="feedback text-sm">{joinEvent.error.message}</p>}
+          {leaveEvent.isError && <p className="feedback text-sm">{leaveEvent.error.message}</p>}
+          <div className="actions">
+            <button
+              type="button"
+              className="primary"
+              disabled={joinEvent.isPending}
+              onClick={() => joinEvent.mutate({ needs, mode })}
+            >
+              {ev.joined ? 'Update preferences' : 'Join hackathon'}
+            </button>
+            {ev.joined && !ev.myTeamId && (
+              <button type="button" className="secondary" disabled={leaveEvent.isPending} onClick={() => leaveEvent.mutate()}>
+                Leave event
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {showTeamModal && <CreateTeamModal event={ev} onClose={() => setShowTeamModal(false)} />}
+    </div>
+  );
+}

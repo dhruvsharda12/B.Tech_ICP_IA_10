@@ -1,0 +1,94 @@
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLogin } from '../../features/auth/queries.js';
+
+const DEMO_ACCOUNTS = [
+  { label: 'Aman (Frontend)', email: 'aman@demo.com', pass: 'Builder@123' },
+  { label: 'Sara (Backend)', email: 'sara@demo.com', pass: 'Builder@123' },
+  { label: 'Organiser', email: 'organiser@demo.com', pass: 'Organiser@123' },
+  { label: 'Admin', email: 'admin@demo.com', pass: 'Admin@123' },
+];
+
+export default function LoginPage() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const login = useLogin();
+  const navigate = useNavigate();
+  const { state } = useLocation();
+
+  function submit(e) {
+    e.preventDefault();
+    void login.mutateAsync({ email, password }).then((data) => {
+      const returnTo = state?.returnTo;
+      if (typeof returnTo === 'string' && /^\/(?:chat(?:\/[a-f\d]{24})?|notifications)$/i.test(returnTo)) {
+        navigate(returnTo, { replace: true });
+      } else if (data.user.role === 'ADMIN') navigate('/admin');
+      else if (data.user.role === 'ORGANISER') navigate('/events');
+      else if ((data.user.completeness ?? 0) < 60) navigate('/onboarding');
+      else navigate('/events');
+    }).catch(() => {});
+  }
+
+  return (
+    <main className="workspace min-h-screen place-content-center">
+      <section className="panel w-full max-w-md mx-auto p-6 sm:p-8 grid gap-5">
+        <div className="flex items-center justify-between">
+          <Link className="brand" to="/">Team<span>Up</span></Link>
+          <Link to="/register" className="text-sm font-semibold text-[#4f46e5]">Create account</Link>
+        </div>
+        <div>
+          <h1 className="text-2xl font-black">Welcome back</h1>
+          <p className="muted text-sm mt-1">Sign in to swipe, chat, and manage your team.</p>
+        </div>
+
+        <form onSubmit={submit} className="grid gap-4">
+          <label className="grid gap-1 text-sm">
+            <span className="font-semibold">Email</span>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="aman@demo.com"
+              className="rounded-lg border border-[#ccc7e2] px-3 py-2"
+            />
+          </label>
+          <label className="grid gap-1 text-sm">
+            <span className="font-semibold">Password</span>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="rounded-lg border border-[#ccc7e2] px-3 py-2"
+            />
+          </label>
+          {login.isError && <p className="feedback text-sm">{login.error.message}</p>}
+          <button type="submit" className="primary justify-center" disabled={login.isPending}>
+            {login.isPending ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+
+        <div className="pt-3 border-t border-[#e9e7f2] grid gap-2">
+          <p className="text-xs font-bold uppercase text-[#636178]">Quick demo credentials</p>
+          <div className="flex flex-wrap gap-1.5">
+            {DEMO_ACCOUNTS.map((acct) => (
+              <button
+                key={acct.email}
+                type="button"
+                className="secondary text-xs py-1 px-2.5 min-h-0"
+                onClick={() => {
+                  setEmail(acct.email);
+                  setPassword(acct.pass);
+                }}
+              >
+                {acct.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}
