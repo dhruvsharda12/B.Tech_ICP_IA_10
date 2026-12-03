@@ -1,0 +1,48 @@
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useId } from 'react';
+import { useNotifications } from '../features/chat/queries.js';
+import { useRealtime } from '../hooks/useRealtime.js';
+import { useSession } from '../store/session.js';
+import { useLogout } from '../features/auth/queries.js';
+
+function Workspace({ accessToken }) {
+  const connectionStatusId = useId();
+  const status = useRealtime(accessToken);
+  const logout = useLogout();
+  const notifications = useNotifications();
+  const unread = notifications.data?.pages[0]?.unreadCount ?? 0;
+  return <>
+    <header className="topbar">
+      <div className="topbar-inner">
+        <NavLink className="brand" to="/chat">Team<span>Up</span></NavLink>
+        <nav aria-label="Workspace">
+          <NavLink to="/chat">Messages</NavLink>
+          <NavLink to="/notifications">Notifications {unread > 0 && <span className="badge">{unread}</span>}</NavLink>
+          <button type="button" disabled={logout.isPending} onClick={() => logout.mutate()}>Sign out</button>
+        </nav>
+      </div>
+    </header>
+    <main className="workspace" aria-describedby={status === 'online' ? undefined : connectionStatusId}>
+      {status !== 'online' && <p id={connectionStatusId} className="connection" role="status">
+        {status === 'sign-in-required' ? 'Your session needs to be renewed.'
+          : status === 'connecting' ? 'Connecting…' : 'Offline. Reconnecting when available.'}
+      </p>}
+      <Outlet context={{ status }} />
+    </main>
+  </>;
+}
+
+export default function ProtectedLayout({ signInPath }) {
+  const { pathname } = useLocation();
+  const user = useSession((session) => session.user);
+  const accessToken = useSession((session) => session.accessToken);
+  if (!user || !accessToken) return <main className="workspace">
+    <section className="panel signed-out">
+      <p className="brand">Team<span>Up</span></p>
+      <h1>Sign in to TeamUp</h1>
+      <p className="muted">Your conversations and notifications are available after sign-in.</p>
+      {signInPath && <NavLink className="primary" to={signInPath} state={{ returnTo: pathname }}>Sign in</NavLink>}
+    </section>
+  </main>;
+  return <Workspace key={user.id} accessToken={accessToken} />;
+}
