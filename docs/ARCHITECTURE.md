@@ -1,51 +1,45 @@
-# TeamUp Architecture
+# TeamUp — Product and Engineering Specification
 
-## System overview
+## Purpose
+TeamUp helps hackathon participants find complementary teammates through profiles, event-based discovery, mutual likes, teams, and real-time collaboration.
 
-```text
-Browser (React + Vite)
-  |-- React Router: page navigation and protected layouts
-  |-- TanStack Query: server state and API cache
-  |-- Zustand: small client-only session/UI state
-  |-- Axios: /api/v1 HTTP client
-  |
-  v
-Express API (/api/v1)
-  |-- Helmet, CORS, JSON parsing, rate limiting
-  |-- Zod request and environment validation
-  |-- JWT authentication and role authorization
-  |-- Controllers -> services -> Mongoose models
-  |
-  v
-MongoDB (Mongoose)
-  |-- users
-  |-- skills
-  |-- events
-  |-- eventParticipants
-  |
-  +-- Socket.io (future real-time modules; authenticated socket sessions)
+## Stack
+- Frontend: React + Vite, React Router, TanStack Query, Zustand, Tailwind CSS
+- Backend: Node.js, Express, Mongoose, Zod, Socket.io
+- Database: MongoDB
+- Authentication: bcrypt password hashing and short-lived JWT access tokens
+
+## Shared API conventions
+Base path: `/api/v1`
+
+Success:
+```json
+{ "success": true, "data": {}, "message": "Optional message" }
 ```
 
-## Server module boundaries
-- `config`: environment validation and database connection.
-- `models`: shared Mongoose model contracts.
-- `routes`: HTTP route registration.
-- `controllers`: HTTP input/output translation.
-- `services`: business rules and persistence orchestration.
-- `middlewares`: authentication, authorization, validation, errors and rate limits.
-- `validators`: Zod request schemas.
-- `utils`: shared response, async-handler and eligibility utilities.
+Error:
+```json
+{ "success": false, "error": { "code": "VALIDATION_ERROR", "message": "Readable message", "details": [] } }
+```
 
-## Frontend boundaries
-- `app`: router and providers.
-- `pages`: route-level screens.
-- `components`: reusable UI.
-- `features`: auth, profile, skills and events modules.
-- `lib`: Axios client and shared utilities.
-- `store`: Zustand client state.
+## Roles
+- BUILDER: create a profile, join events, discover teammates and form teams.
+- ORGANISER: manage owned hackathon events after admin approval.
+- ADMIN: seeded account for moderation and organiser approval.
 
-## API contract
-All endpoints use `/api/v1`. Successful responses use `{ success: true, data, message? }`; errors use `{ success: false, error: { code, message, details? } }`.
+Public registration always creates a BUILDER. Clients cannot assign ADMIN or ORGANISER roles.
 
-## Cross-member integration
-Import shared models and helpers from the foundation module instead of redefining them. Matching, chat and teams modules own their respective collections and services. Avoid changing shared response shapes or auth middleware without agreement.
+## Foundation ownership
+This module owns `users`, `skills`, `events`, and `eventParticipants`. Other members must import these models and must not create duplicate definitions.
+
+## Profile contract
+A user has identity and auth fields, a username, headline, photo URL, skills with levels 1–5, builder roles, interests, availability slots, experience level 1–4, college, city, links, build goals, completeness, moderation status, and organiser approval status.
+
+## Events contract
+An event has an organiser, name, start/end times, team minimum/maximum, themes, registration/team deadline, and status. Membership and per-event teammate needs live in the separate EventParticipant collection, unique by event and user.
+
+## Events and eligibility
+Only approved organisers can create and edit events they own. Builders join an event explicitly. Shared eligibility helpers must reject non-members and closed/deadline-passed events when a feature requires active participation.
+
+## Security
+Passwords are never returned. Contact links are only exposed to users with a valid mutual match (implemented by the matching module through an injected authorization check). Banned users cannot authenticate or use protected routes. Secrets only live in environment variables.
