@@ -88,6 +88,7 @@ export default function OnboardingPage() {
   }
 
   if (profileQuery.isLoading) return <p className="muted">Loading your profile…</p>;
+  if (profileQuery.isError) return <section className="panel p-5 grid gap-3"><p role="alert">Could not load your profile. Please try again.</p><button className="secondary" onClick={() => profileQuery.refetch()}>Retry</button></section>;
 
   return (
     <div className="grid gap-6">

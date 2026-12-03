@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { saveSession, useRegister } from '../../features/auth/queries.js';
+import { useRegister } from '../../features/auth/queries.js';
 
 export default function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState('BUILDER');
   const register = useRegister();
   const navigate = useNavigate();
@@ -14,8 +15,7 @@ export default function RegisterPage() {
     e.preventDefault();
     register.mutate({ name, email, password, role }, {
       onSuccess(data) {
-        saveSession(null);
-        navigate('/login', { replace: true, state: { registered: true, email: data.user.email } });
+        navigate('/login', { replace: true, state: { registered: true, email: data.user?.email ?? email.trim() } });
       },
     });
   }
@@ -61,7 +61,7 @@ export default function RegisterPage() {
           <label className="grid gap-1 text-sm">
             <span className="font-semibold">Password (min 6 chars)</span>
             <input
-              type="password"
+              type={showPassword ? "text" : "password"}
               autoComplete="new-password"
               required
               minLength={6}
@@ -70,6 +70,7 @@ export default function RegisterPage() {
               className="rounded-lg border border-[#ccc7e2] px-3 py-2"
             />
           </label>
+          <button type="button" className="text-sm text-indigo-700 justify-self-end" aria-pressed={showPassword} onClick={() => setShowPassword(v => !v)}>{showPassword ? "Hide password" : "Show password"}</button>
           <label className="grid gap-1 text-sm">
             <span className="font-semibold">Account role</span>
             <select value={role} onChange={(e) => setRole(e.target.value)}>

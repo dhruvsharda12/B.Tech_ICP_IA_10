@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useId } from 'react';
 import { useNotifications } from '../features/chat/queries.js';
 import { useRealtime } from '../hooks/useRealtime.js';
@@ -43,13 +43,6 @@ export default function ProtectedLayout({ signInPath }) {
   const { pathname } = useLocation();
   const user = useSession((session) => session.user);
   const accessToken = useSession((session) => session.accessToken);
-  if (!user || !accessToken) return <main className="workspace">
-    <section className="panel signed-out">
-      <p className="brand">Team<span>Up</span></p>
-      <h1>Sign in to TeamUp</h1>
-      <p className="muted">Your conversations and notifications are available after sign-in.</p>
-      {signInPath && <NavLink className="primary" to={signInPath} state={{ returnTo: pathname }}>Sign in</NavLink>}
-    </section>
-  </main>;
+  if (!user || !accessToken) return <Navigate to={signInPath || '/login'} replace state={{ returnTo: pathname }} />;
   return <Workspace key={user.id} accessToken={accessToken} />;
 }
