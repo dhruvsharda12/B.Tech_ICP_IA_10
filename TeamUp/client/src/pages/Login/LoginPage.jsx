@@ -21,10 +21,10 @@ export default function LoginPage() {
     e.preventDefault();
     void login.mutateAsync({ email, password }).then((data) => {
       const returnTo = state?.returnTo;
-      if (typeof returnTo === 'string' && /^\/(?:chat(?:\/[a-f\d]{24})?|notifications)$/i.test(returnTo)) {
+      if (typeof returnTo === 'string' && /^\/(?:events(?:\/[a-f\d]{24}(?:\/swipe)?)?|teams(?:\/[a-f\d]{24})?|chat(?:\/[a-f\d]{24})?|matches|notifications|invitations|onboarding|admin|org\/events\/[a-f\d]{24})$/i.test(returnTo)) {
         navigate(returnTo, { replace: true });
-      } else if (data.user.role === 'ADMIN') navigate('/admin');
-      else if (data.user.role === 'ORGANISER') navigate('/events');
+      } else if (data.user.role === 'ADMIN') navigate('/admin', { replace: true });
+      else if (data.user.role === 'ORGANISER') navigate('/events', { replace: true });
       else navigate('/events', { replace: true });
     }).catch(() => {});
   }

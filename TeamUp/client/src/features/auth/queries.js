@@ -70,7 +70,6 @@ export function useLogin() {
 export function useRegister() {
   return useMutation({
     mutationFn: (body) => publicFetch('/auth/register', { method: 'POST', body }),
-    onSuccess: (data) => saveSession({ user: data.user, accessToken: data.accessToken }),
   });
 }
 
