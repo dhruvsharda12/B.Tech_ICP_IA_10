@@ -14,6 +14,7 @@ const envSchema = z.object({
   ADMIN_NAME: z.string().default("TeamUp Admin"),
   ADMIN_EMAIL: z.string().email().default("admin@example.com"),
   ADMIN_PASSWORD: z.string().min(12).optional(),
+  SEED_DEMO_PASSWORD: z.string().min(12).optional(),
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional()
