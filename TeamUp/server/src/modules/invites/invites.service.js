@@ -15,41 +15,41 @@ export function createInvitesService({ Invite, Team, Event, User, Match, safety,
     return event;
   }
 
-  async function atomicAddMember({ teamId, eventId, userId, role }) {
+  async function atomicAddMember({ teamId, eventId, userId, role, inviteId, actorId, kind }) {
     const uid = new ObjectId(userId);
     const eid = new ObjectId(eventId);
     const tid = new ObjectId(teamId);
-
-    const alreadyInTeam = await Team.exists({ eventId: eid, 'members.userId': uid });
-    if (alreadyInTeam) {
-      throw new ApiError(409, 'ALREADY_IN_TEAM', 'Builder is already a member of a team in this event');
-    }
-
-    const updated = await Team.findOneAndUpdate(
-      {
-        _id: tid,
-        status: 'OPEN',
-        'members.userId': { $ne: uid },
-        $expr: { $lt: [{ $size: '$members' }, '$maxSize'] },
-      },
-      {
-        $push: { members: { userId: uid, role, joinedAt: new Date() } },
-      },
-      { new: true },
-    );
-
-    if (!updated) {
-      throw new ApiError(409, 'TEAM_FULL', 'This team is already full or no longer open');
-    }
-
-    // Remove one matching open role and transition OPEN -> FULL if maxSize reached
-    const roleIdx = updated.openRoles.indexOf(role);
-    if (roleIdx !== -1) updated.openRoles.splice(roleIdx, 1);
-    if (updated.members.length >= updated.maxSize) {
-      updated.status = 'FULL';
-    }
-    await updated.save();
-    return updated;
+    const session = await Team.db.startSession();
+    let updated;
+    try {
+      await session.withTransaction(async () => {
+        const event = await Event.findById(eid).session(session).lean();
+        if (!event || new Date(event.teamDeadline).getTime() <= Date.now()) throw new ApiError(409, 'EVENT_DEADLINE_PASSED', 'Team formation closed');
+        if (!(event.participants ?? []).some((p) => String(p.userId) === userId)) throw new ApiError(403, 'NOT_IN_EVENT', 'Join the event first');
+        const invitation = await Invite.findOne({ _id: inviteId, kind, teamId: tid, userId: uid, status: 'PENDING', expiresAt: { $gt: new Date() } }).session(session);
+        if (!invitation) throw new ApiError(409, 'INVITE_ALREADY_HANDLED', 'Invitation expired or already handled');
+        const account = await User.findById(uid).session(session).lean();
+        if (!account || account.isBanned) throw new ApiError(404, 'USER_UNAVAILABLE', 'Builder unavailable');
+        const team = await Team.findById(tid).session(session);
+        if (!team || String(team.eventId) !== eventId) throw new ApiError(404, 'TEAM_NOT_FOUND', 'Team not found');
+        if (kind === 'JOIN_REQUEST' && String(team.captainId) !== actorId) throw new ApiError(403, 'NOT_CAPTAIN', 'Only captain can accept');
+        if (safety?.isBlocked && await safety.isBlocked(userId, String(team.captainId))) throw new ApiError(403, 'FORBIDDEN', 'Team unavailable');
+        if (await Team.exists({ eventId: eid, 'members.userId': uid }).session(session)) throw new ApiError(409, 'ALREADY_IN_TEAM', 'Builder already has a team');
+        if (team.status !== 'OPEN' || team.members.length >= team.maxSize) throw new ApiError(409, 'TEAM_FULL', 'Team is full');
+        team.members.push({ userId: uid, role, joinedAt: new Date() });
+        const roleIdx = team.openRoles.indexOf(role);
+        if (roleIdx !== -1) team.openRoles.splice(roleIdx, 1);
+        if (team.members.length >= team.maxSize) team.status = 'FULL';
+        await team.save({ session });
+        invitation.status = 'ACCEPTED';
+        await invitation.save({ session });
+        updated = team;
+      });
+      return updated;
+    } catch (error) {
+      if (error?.code === 11000) throw new ApiError(409, 'ALREADY_IN_TEAM', 'Builder already has a team');
+      throw error;
+    } finally { await session.endSession(); }
   }
 
   async function sendInvite(captainId, teamId, { userId, role }) {
@@ -71,6 +71,7 @@ export function createInvitesService({ Invite, Team, Event, User, Match, safety,
     if (!target || target.isBanned) throw new ApiError(404, 'USER_UNAVAILABLE', 'Builder unavailable');
 
     const matched = await Match.exists({
+      eventId: team.eventId,
       participants: { $all: [new ObjectId(captainId), new ObjectId(userId)] },
     });
     if (!matched) {
@@ -182,11 +183,8 @@ export function createInvitesService({ Invite, Team, Event, User, Match, safety,
       teamId: String(team._id),
       eventId: String(team.eventId),
       userId: actorId,
-      role: invite.role,
+      role: invite.role, inviteId, actorId, kind: 'INVITE',
     });
-
-    invite.status = 'ACCEPTED';
-    await invite.save();
 
     if (publisher) {
       await publisher.publish({
@@ -302,11 +300,8 @@ export function createInvitesService({ Invite, Team, Event, User, Match, safety,
       teamId: String(team._id),
       eventId: String(team.eventId),
       userId: String(reqDoc.userId),
-      role: reqDoc.role,
+      role: reqDoc.role, inviteId: requestId, actorId: captainId, kind: 'JOIN_REQUEST',
     });
-
-    reqDoc.status = 'ACCEPTED';
-    await reqDoc.save();
 
     if (publisher) {
       await publisher.publish({
