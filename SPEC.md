@@ -43,3 +43,12 @@ Only approved organisers can create and edit events they own. Builders join an e
 
 ## Security
 Passwords are never returned. Contact links are only exposed to users with a valid mutual match (implemented by the matching module through an injected authorization check). Banned users cannot authenticate or use protected routes. Secrets only live in environment variables.
+
+## Profile completeness and swipe eligibility
+Profile completeness is calculated across ten equally weighted sections: photo, headline, skills, builder roles, interests, availability, experience level, college, city and build goal. The shared `assertProfileCanSwipe(user)` helper enforces the PS10 60% threshold. The matching/deck module must call this helper before serving swipe candidates.
+
+## Organiser approval
+Public registration always creates a BUILDER. Organiser accounts are created/seeded as pending and cannot authenticate to protected routes until approved. An ADMIN may approve or revoke an organiser through `PATCH /api/v1/admin/organisers/:id/approval`.
+
+## Event participation
+`eventParticipants` owns event membership and event-specific teammate needs. A unique compound index on `eventId + userId` prevents duplicate participant records. Shared event helpers enforce active membership and team-formation deadlines.
