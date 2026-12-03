@@ -16,17 +16,16 @@ export const authenticate = asyncHandler(async (req, res, next) => {
     throw new ApiError(401, "INVALID_TOKEN", "Access token is invalid or expired");
   }
 
-  const user = await User.findById(payload.sub).select("-passwordHash");
+  const user = await User.findById(payload.sub).select("+tokenVersion");
   if (!user) throw new ApiError(401, "UNAUTHENTICATED", "Account no longer exists");
   if (user.isBanned) throw new ApiError(403, "ACCOUNT_BANNED", "This account is suspended");
+  if (payload.tokenVersion !== user.tokenVersion) throw new ApiError(401, "SESSION_REVOKED", "This session has been logged out");
   req.user = user;
   next();
 });
 
 export const authorize = (...roles) => (req, res, next) => {
   if (!req.user) return next(new ApiError(401, "UNAUTHENTICATED", "Authentication required"));
-  if (!roles.includes(req.user.role)) {
-    return next(new ApiError(403, "FORBIDDEN", "You do not have permission for this action"));
-  }
+  if (!roles.includes(req.user.role)) return next(new ApiError(403, "FORBIDDEN", "You do not have permission for this action"));
   next();
 };
