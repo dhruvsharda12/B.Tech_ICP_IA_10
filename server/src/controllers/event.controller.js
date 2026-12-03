@@ -24,6 +24,12 @@ export const updateEvent = asyncHandler(async (req, res) => {
   const event = await Event.findById(req.params.id);
   if (!event) throw new ApiError(404, "EVENT_NOT_FOUND", "Hackathon not found");
   if (event.organiserId.toString() !== req.user._id.toString()) throw new ApiError(403, "FORBIDDEN", "You can only edit your own hackathons");
+
+  const next = { ...event.toObject(), ...req.validated.body };
+  if (next.endAt <= next.startAt) throw new ApiError(400, "INVALID_EVENT_DATES", "Event end must be after its start");
+  if (next.teamMax < next.teamMin) throw new ApiError(400, "INVALID_TEAM_SIZE", "Maximum team size must be greater than or equal to minimum team size");
+  if (next.teamDeadline > next.endAt) throw new ApiError(400, "INVALID_TEAM_DEADLINE", "Team deadline must be on or before event end");
+
   Object.assign(event, req.validated.body);
   await event.save();
   sendSuccess(res, { event }, "Hackathon updated");
