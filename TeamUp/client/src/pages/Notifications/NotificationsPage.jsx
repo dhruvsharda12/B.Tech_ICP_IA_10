@@ -1,0 +1,72 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { MoreButton, PageState } from '../../components/common/PageState.jsx';
+import { useNotifications } from '../../features/chat/queries.js';
+import { notificationsKey } from '../../hooks/useRealtime.js';
+import { api } from '../../services/api.js';
+import { useMyInvites, useRespondInvite } from '../../features/teams/queries.js';
+
+const labels = {
+  MATCH_NEW: 'New match',
+  CHAT_MESSAGE: 'New message',
+  TEAM_INVITE: 'Team invitation',
+  INVITE_ACCEPTED: 'Invitation accepted',
+  INVITE_REJECTED: 'Invitation declined',
+  TEAM_UPDATED: 'Team updated',
+  ANNOUNCEMENT: 'Organiser announcement',
+};
+const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+export default function NotificationsPage() {
+  const query = useNotifications();
+  const cache = useQueryClient();
+  const invitations = useMyInvites();
+  const respond = useRespondInvite();
+  const mark = useMutation({
+    mutationFn: (id) => api('/notifications/' + (id ? id + '/read' : 'read-all'), { method: 'PATCH' }),
+    onSuccess: () => cache.invalidateQueries({ queryKey: notificationsKey }),
+  });
+  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const unread = query.data?.pages[0]?.unreadCount ?? 0;
+  const pendingInvites = new Set(invitations.data?.items.map(({ id }) => id));
+
+  return <>
+    <div className="page-title">
+      <h1>Notifications</h1>
+      <button className="secondary" type="button" disabled={!unread || mark.isPending}
+        onClick={() => mark.mutate(null)}>Mark all as read</button>
+    </div>
+    <section className="panel notification-panel" aria-label="Recent notifications">
+      {mark.isError && <p role="alert" className="feedback">{mark.error.message}</p>}
+      {respond.isError && <p role="alert" className="feedback">{respond.error.message}</p>}
+      {respond.isSuccess && <p role="status" className="muted">
+        {respond.variables.action === 'ACCEPT' ? 'Invitation accepted.' : 'Invitation declined.'}
+      </p>}
+      <PageState query={query} empty={items.length ? null : 'You’re all caught up.'}>
+        <ul className="notification-list">
+          {items.map((item) => <li key={item.id}>
+            <div>
+              <strong>{labels[item.type] ?? 'Notification'}</strong>
+              {!item.readAt && <span className="unread" aria-label="Unread" />}
+              {item.payload.user?.displayName && <p>{item.payload.user.displayName}</p>}
+              {item.payload.teamName && <p>{item.payload.teamName}</p>}
+              {typeof item.payload.message === 'string' && <p>{item.payload.message}</p>}
+              <p className="muted"><time dateTime={item.createdAt}>{date.format(new Date(item.createdAt))}</time></p>
+            </div>
+            <div className="actions">
+              {item.type === 'TEAM_INVITE' && pendingInvites.has(item.payload.inviteId) &&
+                ['ACCEPT', 'DECLINE'].map((action) => <button key={action} className="secondary" type="button"
+                  disabled={respond.isPending} onClick={() => respond.mutate({ inviteId: item.payload.inviteId, action })}>
+                  {action === 'ACCEPT' ? 'Accept invitation' : 'Decline invitation'}
+                </button>)}
+              {item.payload.matchId && <Link to={'/chat/' + item.payload.matchId}>Open conversation</Link>}
+              {!item.readAt && <button className="secondary" type="button" disabled={mark.isPending}
+                onClick={() => mark.mutate(item.id)}>Mark as read</button>}
+            </div>
+          </li>)}
+        </ul>
+        <MoreButton query={query}>Load older notifications</MoreButton>
+      </PageState>
+    </section>
+  </>;
+}

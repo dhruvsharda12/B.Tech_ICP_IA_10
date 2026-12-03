@@ -1,0 +1,42 @@
+import { createServer } from 'node:http';
+import { createApp, installErrorHandlers } from './app.js';
+import { readEnv } from './config/env.js';
+import { connectMongo } from './config/mongodb.js';
+import { installRealtime } from './realtime/runtime.js';
+import { installDomainModules } from './routes/api.routes.js';
+
+const reportError = (error) => console.error('TeamUp server error', error?.name ?? 'Error');
+
+async function main() {
+  const env = readEnv();
+  const { connection, models } = await connectMongo(env.MONGODB_URI);
+  const app = createApp({ origins: env.CLIENT_ORIGINS, ready: () => connection.readyState === 1, reportError });
+  const server = createServer(app);
+  const realtime = installRealtime({ app, httpServer: server, connection, models, env, reportError });
+  try {
+    await installDomainModules({ app, connection, realtimeModels: models, realtime, env });
+  } catch (error) {
+    await realtime.io.close();
+    await connection.close();
+    throw error;
+  }
+  const { io } = realtime;
+  installErrorHandlers(app, reportError);
+  server.listen(env.PORT, '0.0.0.0', () => console.log('TeamUp listening on port ' + env.PORT));
+  server.on('error', (error) => {
+    reportError(error);
+    process.exitCode = 1;
+    void connection.close();
+  });
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.once(signal, () => {
+      io.close(() => void connection.close().catch(reportError));
+    });
+  }
+}
+
+main().catch((error) => {
+  if (error.message.startsWith('Invalid configuration: ')) console.error(error.message);
+  else reportError(error);
+  process.exitCode = 1;
+});
