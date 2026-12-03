@@ -1,0 +1,45 @@
+export const ACCOUNT_ROLES = ['BUILDER', 'ORGANISER', 'ADMIN'];
+
+export const TEAM_ROLES = [
+  'FRONTEND',
+  'BACKEND',
+  'FULLSTACK',
+  'ML',
+  'DESIGN',
+  'MOBILE',
+  'DEVOPS',
+  'PITCH/PM',
+];
+
+export const AVAILABILITY_SLOTS = [
+  'WEEKDAY_MORN',
+  'WEEKDAY_AFT',
+  'WEEKDAY_EVE',
+  'WEEKEND_MORN',
+  'WEEKEND_AFT',
+  'WEEKEND_EVE',
+  'WEEKEND_DAY',
+];
+
+export const SWIPE_ACTIONS = ['LIKE', 'PASS', 'SUPER'];
+export const SWIPE_TARGET_TYPES = ['USER', 'TEAM'];
+
+export const TEAM_STATUSES = ['OPEN', 'FULL', 'LOCKED'];
+export const INVITE_STATUSES = ['PENDING', 'ACCEPTED', 'DECLINED', 'EXPIRED'];
+export const INVITE_KINDS = ['INVITE', 'JOIN_REQUEST'];
+
+export const REPORT_REASONS = [
+  'HARASSMENT',
+  'SPAM',
+  'INAPPROPRIATE_CONTENT',
+  'IMPERSONATION',
+  'OTHER',
+];
+
+export const REPORT_STATUSES = ['OPEN', 'REVIEWING', 'RESOLVED', 'DISMISSED'];
+
+export const DEFAULT_DECK_CACHE_SECONDS = 600;
+export const DEFAULT_DAILY_SWIPE_LIMIT = 100;
+export const PASS_COOLDOWN_DAYS = 7;
+export const INVITE_EXPIRY_HOURS = 48;
+export const MIN_COMPLETENESS_FOR_SWIPE = 60;
