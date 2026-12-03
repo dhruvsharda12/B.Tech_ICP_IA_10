@@ -23,6 +23,7 @@ export function useCreateTeam() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['teams', 'my'] });
       void queryClient.invalidateQueries({ queryKey: ['events'] });
+      void queryClient.invalidateQueries({ queryKey: ['event'] });
     },
   });
 }
@@ -49,6 +50,7 @@ export function useRespondInvite() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['invites', 'mine'] });
       void queryClient.invalidateQueries({ queryKey: ['teams', 'my'] });
+      void queryClient.invalidateQueries({ queryKey: ['event'] });
     },
   });
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildDeckCacheKey, createDeckCache } from '../../src/modules/matching/deck.cache.js';
 import { createCacheClient } from '../../src/config/redis.js';
 import { sanitizeNoSql } from '../../src/middleware/validate.js';
 import { buildRoleAffinity, rerankCandidates } from '../../src/modules/matching/rerank.js';
@@ -98,6 +99,19 @@ describe('Profile completeness, cache, and sanitization', () => {
     expect(JSON.parse(await cache.get('k1'))).toEqual({ ok: true });
     await cache.del('k1');
     expect(await cache.get('k1')).toBeNull();
+  });
+
+  it('separates cooldown filters and invalidates every deck variant', async () => {
+    const cache = createDeckCache(createCacheClient());
+    const p = { eventId: 'event', userId: 'user', profileVersion: 2, revision: 5, filters: { role: 'ML' } };
+    const cooldown = { ...p, filters: { ...p.filters, includeCooldown: true } };
+    expect(buildDeckCacheKey(p)).not.toBe(buildDeckCacheKey(cooldown));
+    await cache.set(p, [{ id: 'a' }]);
+    await cache.set(cooldown, [{ id: 'b' }]);
+    expect(await cache.get(p)).toEqual([{ id: 'a' }]);
+    await cache.invalidate({ eventId: 'event', userId: 'user' });
+    expect(await cache.get(p)).toBeNull();
+    expect(await cache.get(cooldown)).toBeNull();
   });
 
   it('strips MongoDB operator keys from request inputs', () => {

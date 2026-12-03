@@ -190,6 +190,7 @@ export function createSwipesService({
       if (error?.code !== 11000) throw error;
     }
 
+    if (deckCache) await deckCache.invalidate({ eventId, userId });
     if (action === 'PASS') {
       return { matched: false, matchId: null, requestSent: false };
     }

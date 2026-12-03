@@ -66,8 +66,8 @@ async function runSeed() {
     process.exitCode = 1;
     return;
   }
-  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PROD_SEED !== 'true') {
-    console.error('Refusing to seed in production without ALLOW_PROD_SEED=true');
+  if (process.env.NODE_ENV === 'production' || process.env.ALLOW_DEMO_RESET !== 'true' || !/[_-](demo|test)$/i.test(new URL(uri).pathname)) {
+    console.error('Seed deletes data: use a disposable database ending in -demo or -test and set ALLOW_DEMO_RESET=true. Production is forbidden.');
     process.exitCode = 1;
     return;
   }

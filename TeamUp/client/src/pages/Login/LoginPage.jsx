@@ -70,7 +70,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="pt-3 border-t border-[#e9e7f2] grid gap-2">
+        {import.meta.env.DEV && <div className="pt-3 border-t border-[#e9e7f2] grid gap-2">
           <p className="text-xs font-bold uppercase text-[#636178]">Quick demo credentials</p>
           <div className="flex flex-wrap gap-1.5">
             {DEMO_ACCOUNTS.map((acct) => (
@@ -87,7 +87,7 @@ export default function LoginPage() {
               </button>
             ))}
           </div>
-        </div>
+        </div>}
       </section>
     </main>
   );
