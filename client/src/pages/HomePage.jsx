@@ -3,6 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 
 export default function HomePage() {
+  const { data: events = [] } = useQuery({
+    queryKey: ["events", "featured"],
+    queryFn: async () => (await api.get("/events?limit=3")).data.data.items
+  });
   return (
     <main className="min-h-screen bg-canvas text-slate-900">
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
