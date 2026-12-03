@@ -350,3 +350,48 @@ export async function getMatchById(matchId, userId) {
     eventId: String(match.eventId),
   };
 }
+
+/**
+ * Returns per-event matching statistics (likes sent, passes sent, active cooldowns,
+ * and mutual matches count) for the authenticated user.
+ */
+export async function getMatchingStatsForUser(eventId, userId, { now = new Date() } = {}) {
+  const eventObjId = toObjectId(eventId);
+  const userObjId = toObjectId(userId);
+
+  const [swipesSent, activeMatchCount] = await Promise.all([
+    Swipe.find({ eventId: eventObjId, fromUser: userObjId })
+      .select('action cooldownUntil')
+      .lean(),
+    Match.countDocuments({
+      eventId: eventObjId,
+      users: userObjId,
+      status: { $ne: 'BLOCKED' },
+    }),
+  ]);
+
+  let likesSent = 0;
+  let superLikesSent = 0;
+  let passesSent = 0;
+  let activePassCooldowns = 0;
+
+  for (const s of swipesSent) {
+    if (s.action === 'LIKE') likesSent += 1;
+    else if (s.action === 'SUPER_LIKE') superLikesSent += 1;
+    else if (s.action === 'PASS') {
+      passesSent += 1;
+      if (s.cooldownUntil && new Date(s.cooldownUntil).getTime() > now.getTime()) {
+        activePassCooldowns += 1;
+      }
+    }
+  }
+
+  return {
+    eventId: String(eventObjId),
+    likesSent,
+    superLikesSent,
+    passesSent,
+    activePassCooldowns,
+    matchesCount: activeMatchCount,
+  };
+}

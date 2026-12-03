@@ -1,5 +1,5 @@
 import { getCachedDeck } from './cache.service.js';
-import { getMatchById, getMatchesForUser } from './match.service.js';
+import { getMatchById, getMatchesForUser, getMatchingStatsForUser } from './match.service.js';
 import { getQuotaStatus } from './quota.service.js';
 import { recordSwipe, undoLastPass } from './swipe.service.js';
 
@@ -101,6 +101,28 @@ export async function getMatchByIdController(req, res, next) {
     return res.status(200).json({
       success: true,
       data: { match },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function getMatchingStatsController(req, res, next) {
+  try {
+    const userId = req.userId;
+    const { id: eventId } = req.params;
+
+    const [stats, quota] = await Promise.all([
+      getMatchingStatsForUser(eventId, userId),
+      getQuotaStatus(userId),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        ...stats,
+        quota,
+      },
     });
   } catch (err) {
     return next(err);

@@ -232,4 +232,50 @@ describe('Phase 4 & 5 — Swipe, Cooldown, Undo, and REST Endpoints', () => {
     expect(deadlineRes.status).toBe(403);
     expect(deadlineRes.body.error.code).toBe('EVENT_DEADLINE_PASSED');
   });
+
+  it('returns per-event matching stats and quota via GET /events/:id/matching/stats', async () => {
+    const { User, Event } = getExternalModels();
+    const event = await Event.create({ title: 'Stats Hack' });
+    const [aman, sara, rohan] = await User.create([
+      { name: 'Aman', roles: ['FRONTEND'] },
+      { name: 'Sara', roles: ['BACKEND'] },
+      { name: 'Rohan', roles: ['DESIGN'] },
+    ]);
+
+    await recordSwipe({
+      eventId: event._id,
+      fromUser: sara._id,
+      targetType: 'USER',
+      targetId: aman._id,
+      action: 'LIKE',
+    });
+    await recordSwipe({
+      eventId: event._id,
+      fromUser: aman._id,
+      targetType: 'USER',
+      targetId: sara._id,
+      action: 'LIKE',
+    });
+    await recordSwipe({
+      eventId: event._id,
+      fromUser: aman._id,
+      targetType: 'USER',
+      targetId: rohan._id,
+      action: 'PASS',
+    });
+
+    const statsRes = await request(app)
+      .get(`/api/v1/events/${event._id}/matching/stats`)
+      .set('x-user-id', String(aman._id));
+
+    expect(statsRes.status).toBe(200);
+    expect(statsRes.body.data).toMatchObject({
+      eventId: String(event._id),
+      likesSent: 1,
+      passesSent: 1,
+      activePassCooldowns: 1,
+      matchesCount: 1,
+    });
+    expect(statsRes.body.data.quota.swipes.used).toBe(2);
+  });
 });
