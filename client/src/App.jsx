@@ -20,15 +20,16 @@ function AppRoutes() {
     <Route path="/login" element={<LoginPage />} />
     <Route path="/register" element={<RegisterPage />} />
     <Route path="/u/:username" element={<PublicProfilePage />} />
+    <Route path="/events" element={<EventsPage />} />
+    <Route path="/events/:id" element={<EventDetailsPage />} />
     <Route element={<ProtectedRoute />}>
-      <Route path="/events" element={<EventsPage />} />
-      <Route path="/events/:id" element={<EventDetailsPage />} />
       <Route path="/onboarding" element={<ProfileFormPage />} />
       <Route path="/profile" element={<MyProfilePage />} />
       <Route path="/profile/edit" element={<ProfileFormPage />} />
     </Route>
     <Route element={<ProtectedRoute roles={["ORGANISER"]} />}>
       <Route path="/org/events/new" element={<OrganiserEventForm />} />
+      <Route path="/org/events/:id/edit" element={<OrganiserEventForm />} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes></>;
