@@ -1,0 +1,1 @@
+Domain-specific client functionality is grouped here as onboarding, profile, skills and events grow.
