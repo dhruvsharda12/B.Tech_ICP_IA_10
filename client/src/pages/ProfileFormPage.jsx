@@ -127,6 +127,23 @@ export default function ProfileFormPage() {
             <fieldset><legend className="text-sm font-semibold">Builder roles</legend><div className="mt-3 flex flex-wrap gap-2">{roles.map((role) => <label key={role} className={`cursor-pointer rounded-full border px-3 py-2 text-sm ${form.roles.includes(role) ? "border-indigo bg-indigo/10 text-indigo" : "border-slate-200"}`}><input type="checkbox" className="sr-only" checked={form.roles.includes(role)} onChange={() => toggleValue("roles",role)} />{role}</label>)}</div></fieldset>
           </>}
           {step === 2 && <>
+            <div className="rounded-2xl border border-indigo/20 bg-indigo/5 p-5">
+              <p className="text-xs font-black uppercase tracking-wide text-indigo">Live profile preview</p>
+              <div className="mt-3 flex items-center gap-3">
+                <div className="grid h-12 w-12 place-items-center overflow-hidden rounded-full bg-white text-lg font-black text-indigo">
+                  {profile?.photoUrl ? <img src={profile.photoUrl} alt="" className="h-full w-full object-cover" /> : profile?.name?.slice(0,1)}
+                </div>
+                <div><h2 className="font-black">{profile?.name}</h2><p className="text-sm text-slate-600">{form.headline || "Your headline will appear here"}</p></div>
+              </div>
+              <p className="mt-4 text-xs font-bold text-slate-500">ROLES</p>
+              <p className="mt-1 text-sm text-slate-700">{form.roles.join(" · ") || "Select the roles you can play"}</p>
+              <p className="mt-3 text-xs font-bold text-slate-500">SKILLS</p>
+              <div className="mt-1 flex flex-wrap gap-2">{form.skills.map((item) => <span key={item.skillId} className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-700">{skillsQuery.data?.find((skill) => skill._id === item.skillId)?.name || "Skill"} · {item.level}/5</span>)}</div>
+              <p className="mt-3 text-xs font-bold text-slate-500">INTERESTS AND AVAILABILITY</p>
+              <p className="mt-1 text-sm text-slate-700">{form.interests || "Your interests"} · {form.availability.join(", ") || "Your availability"}</p>
+              <p className="mt-3 text-xs font-bold text-slate-500">WHAT I WANT TO BUILD</p>
+              <p className="mt-1 text-sm text-slate-700">{form.whatToBuild || "Your build goal will appear here"}</p>
+            </div>
             <label className="block text-sm font-semibold">Interests (comma separated)<input name="interests" value={form.interests} onChange={update} placeholder="AI, EdTech, HealthTech" className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" /></label>
             <fieldset><legend className="text-sm font-semibold">Availability</legend><div className="mt-3 grid gap-3 sm:grid-cols-2">{slots.map((slot) => <label key={slot} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-3 text-sm"><input type="checkbox" checked={form.availability.includes(slot)} onChange={() => toggleValue("availability",slot)} />{slot.replaceAll("_"," ").toLowerCase()}</label>)}</div></fieldset>
             <label className="block text-sm font-semibold">What do you want to build?<textarea name="whatToBuild" rows="4" maxLength="500" value={form.whatToBuild} onChange={update} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" /></label>
