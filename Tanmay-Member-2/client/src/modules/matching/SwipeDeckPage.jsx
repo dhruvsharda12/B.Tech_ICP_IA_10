@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Heart, RefreshCw, RotateCcw, Sparkles, Star, X } from 'lucide-react';
 import DeckFilters from './components/DeckFilters.jsx';
 import MatchCelebrationModal from './components/MatchCelebrationModal.jsx';
+import QuotaBar from './components/QuotaBar.jsx';
 import SwipeCard from './components/SwipeCard.jsx';
 import WhyThisPersonSheet from './components/WhyThisPersonSheet.jsx';
 import { fetchEventDeck, submitSwipe, undoLastPass } from './matchingApi.js';
@@ -272,20 +273,7 @@ export default function SwipeDeckPage({
   return (
     <div className="flex flex-col items-center gap-4">
       {/* Quota & Filter Header */}
-      <div className="flex w-full max-w-md items-center justify-between text-xs text-slate-400">
-        <span>
-          Swipes left today:{' '}
-          <strong className="text-slate-200">
-            {quota.swipes.remaining}/{quota.swipes.limit}
-          </strong>
-        </span>
-        <span>
-          Undo PASS left:{' '}
-          <strong className="text-slate-200">
-            {quota.undos.remaining}/{quota.undos.limit}
-          </strong>
-        </span>
-      </div>
+      <QuotaBar quota={quota} />
 
       <DeckFilters
         filters={filters}

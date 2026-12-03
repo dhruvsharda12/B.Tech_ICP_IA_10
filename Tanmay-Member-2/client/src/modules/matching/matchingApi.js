@@ -65,3 +65,7 @@ export function fetchMatches(params = {}, auth = {}) {
 export function fetchMatchById(matchId, auth = {}) {
   return apiRequest(`/matches/${matchId}`, { ...auth });
 }
+
+export function fetchMatchingStats(eventId, auth = {}) {
+  return apiRequest(`/events/${eventId}/matching/stats`, { ...auth });
+}

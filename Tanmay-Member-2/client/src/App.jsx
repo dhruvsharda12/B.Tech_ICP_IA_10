@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Flame, MessageSquareHeart, Sparkles } from 'lucide-react';
 import SwipeDeckPage from './modules/matching/SwipeDeckPage.jsx';
 import MatchesList from './modules/matching/components/MatchesList.jsx';
+import MatchingErrorBoundary from './modules/matching/components/MatchingErrorBoundary.jsx';
 import { fetchMatches } from './modules/matching/matchingApi.js';
 import { INITIAL_DEMO_MATCHES } from './modules/matching/mockMatchingData.js';
 
@@ -131,26 +132,30 @@ export default function App() {
         )}
 
         {activeTab === 'discover' ? (
-          <SwipeDeckPage
-            eventId={eventId}
-            auth={{ userId }}
-            mode={mode}
-            onNewMatchCreated={(newMatch) => {
-              setMatches((prev) =>
-                prev.some((m) => m._id === newMatch._id) ? prev : [newMatch, ...prev]
-              );
-            }}
-            onOpenChat={(match) => {
-              setChatBanner(match);
-              setActiveTab('matches');
-            }}
-          />
+          <MatchingErrorBoundary>
+            <SwipeDeckPage
+              eventId={eventId}
+              auth={{ userId }}
+              mode={mode}
+              onNewMatchCreated={(newMatch) => {
+                setMatches((prev) =>
+                  prev.some((m) => m._id === newMatch._id) ? prev : [newMatch, ...prev]
+                );
+              }}
+              onOpenChat={(match) => {
+                setChatBanner(match);
+                setActiveTab('matches');
+              }}
+            />
+          </MatchingErrorBoundary>
         ) : (
-          <MatchesList
-            matches={matches}
-            loading={matchesLoading}
-            onOpenChat={(match) => setChatBanner(match)}
-          />
+          <MatchingErrorBoundary>
+            <MatchesList
+              matches={matches}
+              loading={matchesLoading}
+              onOpenChat={(match) => setChatBanner(match)}
+            />
+          </MatchingErrorBoundary>
         )}
       </main>
     </div>
