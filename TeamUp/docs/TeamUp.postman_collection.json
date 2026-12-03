@@ -1,0 +1,140 @@
+{
+  "info": {
+    "name": "TeamUp Member 4",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "matchId",
+      "value": ""
+    },
+    {
+      "key": "peerId",
+      "value": ""
+    },
+    {
+      "key": "notificationId",
+      "value": ""
+    },
+    {
+      "key": "before",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "Conversations",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/chat/conversations"
+      }
+    },
+    {
+      "name": "Conversation",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/chat/conversations/{{matchId}}"
+      }
+    },
+    {
+      "name": "Message history",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/matches/{{matchId}}/messages?limit=30"
+      }
+    },
+    {
+      "name": "Report user",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/reports",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reportedId\": \"{{peerId}}\",\n  \"reason\": \"SPAM\",\n  \"details\": \"Demo report\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Block user",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/blocks",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"blockedId\": \"{{peerId}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Notifications",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/notifications"
+      }
+    },
+    {
+      "name": "Read one",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/v1/notifications/{{notificationId}}/read"
+      }
+    },
+    {
+      "name": "Read all",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/v1/notifications/read-all"
+      }
+    }
+  ]
+}
