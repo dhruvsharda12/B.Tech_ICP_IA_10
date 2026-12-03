@@ -106,7 +106,7 @@ Returns `data.items`.
 ## Hackathon events
 
 ### GET /events
-Public. Optional `page`, `limit` and `search` query parameters. Returns `data.items`, pagination metadata and total count.
+Public. Optional `page`, `limit`, `search` and `sort` query parameters. Supported sort fields are `startAt`, `endAt`, `createdAt` and `name`; prefix with `-` for descending order. Returns `data.items`, pagination metadata and total count.
 
 ### GET /events/:id
 Public. Returns event details and organiser display name/username.
