@@ -152,3 +152,14 @@ Protected approved ORGANISER and event owner. Accepts any subset of the editable
 - `assertEventOpen(event)`: rejects unpublished/missing events and events past the team deadline.
 - `assertEventParticipant(eventId, userId)`: requires active membership.
 - `assertProfileCanSwipe(user)`: rejects users below the 60% profile-completeness threshold. The matching module should call this before returning swipe recommendations.
+
+## Admin
+
+### PATCH /admin/organisers/:id/approval
+Protected ADMIN. Approve or revoke an organiser account:
+
+```json
+{ "approved": true }
+```
+
+The account must have the ORGANISER role. A pending organiser cannot log in or use protected routes until approved.
