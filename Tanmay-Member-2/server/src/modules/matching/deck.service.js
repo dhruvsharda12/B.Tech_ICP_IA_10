@@ -80,36 +80,47 @@ export function computeRankScore(
   { shownCount = 0, now = new Date(), roleAffinityBoost = 0 } = {}
 ) {
   const baseScore = compatibilityResult.total;
-  let adjustment = 0;
+  let zeroAvailabilityPenalty = 0;
+  let impressionPenalty = 0;
+  let recencyBoost = 0;
+  let boundedRoleBoost = 0;
 
   // Down-rank candidates with zero overlapping availability
   if ((compatibilityResult.parts?.availability ?? 0) === 0) {
-    adjustment -= 8;
+    zeroAvailabilityPenalty = -8;
   }
 
   // Penalize profiles shown more than 3 times without user action
   if (shownCount > 3) {
-    adjustment -= Math.min(12, (shownCount - 3) * 3);
+    impressionPenalty = -Math.min(12, (shownCount - 3) * 3);
   }
 
   // Small recency boost for recently active profiles
   if (candidateMeta.lastActiveAt) {
     const ageMs = now.getTime() - new Date(candidateMeta.lastActiveAt).getTime();
     if (ageMs >= 0 && ageMs <= RECENT_24H_MS) {
-      adjustment += 3;
+      recencyBoost = 3;
     } else if (ageMs > RECENT_24H_MS && ageMs <= RECENT_72H_MS) {
-      adjustment += 1.5;
+      recencyBoost = 1.5;
     }
   }
 
   // Optional feedback-based role affinity boost (capped so formula stays dominant)
   if (roleAffinityBoost > 0) {
-    adjustment += Math.min(3, roleAffinityBoost);
+    boundedRoleBoost = Math.min(3, roleAffinityBoost);
   }
+
+  const adjustment = zeroAvailabilityPenalty + impressionPenalty + recencyBoost + boundedRoleBoost;
 
   return {
     rankScore: Math.round((baseScore + adjustment) * 100) / 100,
     rankAdjustment: Math.round(adjustment * 100) / 100,
+    rankFactors: {
+      zeroAvailabilityPenalty,
+      impressionPenalty,
+      recencyBoost,
+      roleAffinityBoost: Math.round(boundedRoleBoost * 100) / 100,
+    },
   };
 }
 
@@ -509,7 +520,7 @@ export async function generateRankedDeck(
         affinityBoost += roleAffinityMap.get(String(r).trim().toUpperCase()) || 0;
       }
 
-      const { rankScore, rankAdjustment } = computeRankScore(score, candidate, {
+      const { rankScore, rankAdjustment, rankFactors } = computeRankScore(score, candidate, {
         shownCount,
         now,
         roleAffinityBoost: affinityBoost,
@@ -523,6 +534,7 @@ export async function generateRankedDeck(
         reasons: score.reasons,
         rankScore,
         rankAdjustment,
+        rankFactors,
         shownCount,
         lastActiveAt: candidate.lastActiveAt || null,
         profile: {

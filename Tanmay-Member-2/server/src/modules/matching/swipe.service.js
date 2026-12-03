@@ -3,6 +3,7 @@ import { invalidateOnSwipe, invalidateOnUndo } from './cache.service.js';
 import { isEventDeadlinePassed } from './deck.service.js';
 import { MatchingError } from './errors.js';
 import { createMatchAtomically } from './match.service.js';
+import { DeckImpression } from './models/DeckImpression.js';
 import { Match, buildPairKey } from './models/Match.js';
 import { Swipe } from './models/Swipe.js';
 import { getExternalModels } from './models/externalModels.js';
@@ -402,7 +403,18 @@ export async function undoLastPass(
     throw new MatchingError('Swipe was already undone', 409, 'ALREADY_UNDONE');
   }
 
-  await invalidateOnUndo({ eventId: lastPass.eventId, userId: userObjId }, redis);
+  await Promise.all([
+    invalidateOnUndo({ eventId: lastPass.eventId, userId: userObjId }, redis),
+    DeckImpression.updateOne(
+      {
+        eventId: lastPass.eventId,
+        viewerId: userObjId,
+        targetType: lastPass.targetType,
+        targetId: lastPass.targetId,
+      },
+      { $set: { shownCount: 0 } }
+    ).catch(() => {}),
+  ]);
   const quota = await getQuotaStatus(userObjId, { redis, now });
 
   return {

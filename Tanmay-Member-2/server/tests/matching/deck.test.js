@@ -38,7 +38,7 @@ describe('Phase 2 — Candidate Filtering & Deterministic Ranking', () => {
       reasons: [],
     };
 
-    const { rankScore, rankAdjustment } = computeRankScore(
+    const { rankScore, rankAdjustment, rankFactors } = computeRankScore(
       score,
       { lastActiveAt: new Date('2026-12-03T06:00:00Z') },
       { shownCount: 5, now }
@@ -46,6 +46,12 @@ describe('Phase 2 — Candidate Filtering & Deterministic Ranking', () => {
 
     // -8 (zero availability) - 6 (5 > 3 impressions => 2*3) + 3 (active < 24h) = -11
     expect(rankAdjustment).toBe(-11);
+    expect(rankFactors).toEqual({
+      zeroAvailabilityPenalty: -8,
+      impressionPenalty: -6,
+      recencyBoost: 3,
+      roleAffinityBoost: 0,
+    });
     expect(rankScore).toBe(61);
     expect(score.total).toBe(72); // Compatibility score remains untouched
   });
