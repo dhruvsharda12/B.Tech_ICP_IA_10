@@ -33,21 +33,19 @@ const userSchema = new mongoose.Schema({
   completeness: { type: Number, min: 0, max: 100, default: 0 },
   isBanned: { type: Boolean, default: false },
   organiserApproved: { type: Boolean, default: false },
-  refreshTokenHash: { type: String, select: false, default: undefined }
+  tokenVersion: { type: Number, default: 0, select: false }
 }, { timestamps: true });
 
 userSchema.methods.comparePassword = function (candidate) {
   return bcrypt.compare(candidate, this.passwordHash);
 };
-
 userSchema.statics.hashPassword = function (password) {
   return bcrypt.hash(password, env.BCRYPT_SALT_ROUNDS);
 };
-
 userSchema.set("toJSON", {
   transform(_doc, ret) {
     delete ret.passwordHash;
-    delete ret.refreshTokenHash;
+    delete ret.tokenVersion;
     delete ret.__v;
     return ret;
   }
