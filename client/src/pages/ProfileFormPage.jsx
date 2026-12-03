@@ -44,7 +44,7 @@ export default function ProfileFormPage() {
     });
   }, [profileQuery.data]);
 
-  const update = (event) => setForm((current) => ({...current,[event.target.name]:event.target.value}));
+  const update = (event) => setForm((current) => ({...current,[event.target.name]:event.target.name === "experienceLevel" ? Number(event.target.value) : event.target.value}));
   const toggleValue = (field, value) => setForm((current) => ({
     ...current,
     [field]: current[field].includes(value) ? current[field].filter((item) => item !== value) : [...current[field], value]
