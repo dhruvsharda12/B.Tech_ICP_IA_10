@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useRegister } from '../../features/auth/queries.js';
+import { saveSession, useRegister } from '../../features/auth/queries.js';
 
 export default function RegisterPage() {
   const [name, setName] = useState('');
@@ -14,8 +14,8 @@ export default function RegisterPage() {
     e.preventDefault();
     register.mutate({ name, email, password, role }, {
       onSuccess(data) {
-        if (data.user.role === 'ORGANISER') navigate('/events');
-        else navigate('/onboarding');
+        saveSession(null);
+        navigate('/login', { replace: true, state: { registered: true, email: data.user.email } });
       },
     });
   }
@@ -37,6 +37,7 @@ export default function RegisterPage() {
             <span className="font-semibold">Full name</span>
             <input
               type="text"
+              autoComplete="name"
               required
               minLength={2}
               value={name}
@@ -49,6 +50,7 @@ export default function RegisterPage() {
             <span className="font-semibold">Email</span>
             <input
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -60,6 +62,7 @@ export default function RegisterPage() {
             <span className="font-semibold">Password (min 6 chars)</span>
             <input
               type="password"
+              autoComplete="new-password"
               required
               minLength={6}
               value={password}
@@ -75,7 +78,7 @@ export default function RegisterPage() {
             </select>
           </label>
 
-          {register.isError && <p className="feedback text-sm">{register.error.message}</p>}
+          {register.isError && <p role="alert" className="feedback text-sm">{register.error.message}</p>}
           <button type="submit" className="primary justify-center" disabled={register.isPending}>
             {register.isPending ? 'Creating account…' : 'Create account'}
           </button>
