@@ -46,6 +46,8 @@ await User.findOneAndUpdate(
   { upsert: true, new: true, setDefaultsOnInsert: true }
 );
 
+const firstNames = ["Aarav","Aanya","Aditya","Aisha","Arjun","Diya","Kabir","Meera","Riya","Ishaan","Ananya","Dev","Saanvi","Vihaan","Ira","Reyansh","Myra","Kavya","Atharv","Nisha","Rahul","Priya","Aniket","Sneha","Siddharth","Tanvi","Yash","Simran","Karan","Ishita","Neha","Rohan","Shreya","Varun","Pooja","Manav","Avni","Gaurav","Tanya","Ritvik"];
+const lastNames = ["Sharma","Verma","Gupta","Singh","Patel","Kumar","Jain","Mishra","Yadav","Mehta","Agarwal","Rao","Nair","Das","Joshi","Chauhan","Malhotra","Shah","Saxena","Kapoor"];
 const builderRoles = ["FRONTEND","BACKEND","FULLSTACK","ML","DESIGN","MOBILE","DEVOPS","PITCH/PM"];
 const colleges = ["GLA University","IIT Delhi","AKTU","Delhi University","Amity University","IIT Kanpur"];
 const cities = ["Mathura","Delhi","Noida","Agra","Lucknow","Jaipur"];
@@ -64,7 +66,7 @@ for (let i = 1; i <= 150; i += 1) {
     skillCatalog[(i * 7 + 11) % skillCatalog.length][0]
   ].filter((name, index, arr) => arr.indexOf(name) === index);
   const profile = {
-    name: `Builder ${number}`,
+    name: `${firstNames[(i - 1) % firstNames.length]} ${lastNames[Math.floor((i - 1) / firstNames.length) % lastNames.length]}`,
     email: `builder${number}@teamup.demo`,
     username: `builder${number}`,
     passwordHash,
