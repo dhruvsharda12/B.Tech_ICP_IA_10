@@ -34,5 +34,16 @@ jobs:
         env:
           TEST_MONGO_URI: mongodb://127.0.0.1:27017/teamup_test
           JWT_SECRET: teamup_ci_test_secret_12345678901234567890
+      - name: Verify admin and foundation seed scripts
+        run: |
+          npm run seed:admin --prefix server
+          npm run seed:foundation --prefix server
+        env:
+          MONGO_URI: mongodb://127.0.0.1:27017/teamup_seed_test
+          JWT_SECRET: teamup_ci_test_secret_12345678901234567890
+          ADMIN_NAME: TeamUp CI Admin
+          ADMIN_EMAIL: admin@teamup.test
+          ADMIN_PASSWORD: TeamUpAdminPassword123!
+          SEED_DEMO_PASSWORD: TeamUpDemoPassword123!
       - name: Build frontend
         run: npm run build --prefix client
