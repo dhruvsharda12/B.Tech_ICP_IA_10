@@ -41,6 +41,9 @@ export function EventsPage() {
   }
 
   const items = eventsQuery.data?.items ?? [];
+  const [phase, setPhase] = useState('all');
+  const phaseOf = (ev) => new Date(ev.endAt).getTime() < Date.now() ? 'past' : new Date(ev.startAt).getTime() > Date.now() ? 'upcoming' : 'live';
+  const visibleItems = items.filter(ev => phase === 'all' || phaseOf(ev) === phase);
 
   return (
     <div className="grid gap-5">
@@ -56,6 +59,10 @@ export function EventsPage() {
         )}
       </div>
 
+      {user?.role === 'BUILDER' && (user.completeness ?? 0) < 60 && <section className="panel p-5 flex flex-wrap justify-between items-center gap-3"><div><h2 className="font-extrabold">Welcome to your workspace</h2><p className="muted text-sm">Explore hackathons now. Complete your profile when you are ready to match with teammates.</p></div><Link className="secondary" to="/onboarding">Complete profile →</Link></section>}
+      <section className="grid grid-cols-2 sm:grid-cols-4 gap-3" aria-label="Event filters">
+        {[['all','All events'],['upcoming','Upcoming'],['live','In progress'],['past','Past events']].map(([value,label]) => <button key={value} type="button" aria-pressed={phase === value} onClick={() => setPhase(value)} className={phase === value ? 'primary' : 'secondary'}>{label}</button>)}
+      </section>
       {user?.role === 'ORGANISER' && !user?.isApproved && (
         <p className="connection">Your organiser account is awaiting admin approval before creating events.</p>
       )}
@@ -118,17 +125,19 @@ export function EventsPage() {
       />
 
       {eventsQuery.isLoading && <p className="muted">Loading hackathons…</p>}
-      {eventsQuery.isError && <p className="feedback">{eventsQuery.error.message}</p>}
-      {!eventsQuery.isLoading && !items.length && (
+      {eventsQuery.isError && <div className="panel p-5"><p role="alert" className="feedback">{eventsQuery.error.message}</p><button type="button" className="secondary mt-3" onClick={() => eventsQuery.refetch()}>Retry connection</button></div>}
+      {eventsQuery.isSuccess && !visibleItems.length && (
         <div className="panel p-8 text-center muted">No hackathons matched your search.</div>
       )}
 
       <div className="grid sm:grid-cols-2 gap-4">
-        {items.map((ev) => (
+        {visibleItems.map((ev) => (
           <article key={ev.id} className="panel p-5 grid gap-3">
             <div className="flex items-start justify-between gap-2">
               <div>
+                <p className="text-xs font-bold uppercase tracking-wide text-indigo-700">{phaseOf(ev)}{ev.name.startsWith("[Demo]") ? " · Practice event" : ""}</p>
                 <h2 className="text-lg font-extrabold">{ev.name}</h2>
+                <p className="muted text-xs">{new Date(ev.startAt).toLocaleDateString()} – {new Date(ev.endAt).toLocaleDateString()}</p>
                 <p className="text-xs text-[#636178]">
                   {ev.location} · {ev.participantCount} builders · Teams {ev.teamMin}–{ev.teamMax}
                 </p>
