@@ -1,0 +1,14 @@
+{
+  "name": "tanmay-member-2-matching",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TeamUp Member 2 (Matching Engine, Swipes & UI) unified folder",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "dev": "npm --prefix server run dev & npm --prefix client run dev & wait",
+    "test": "npm --prefix server test",
+    "build": "npm --prefix client run build"
+  }
+}
