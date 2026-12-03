@@ -8,6 +8,16 @@ on:
 jobs:
   foundation-checks:
     runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -19,7 +29,10 @@ jobs:
         run: npm install --prefix server
       - name: Install frontend dependencies
         run: npm install --prefix client
-      - name: Run backend unit tests
+      - name: Run backend unit and integration tests
         run: npm test --prefix server
+        env:
+          TEST_MONGO_URI: mongodb://127.0.0.1:27017/teamup_test
+          JWT_SECRET: teamup_ci_test_secret_12345678901234567890
       - name: Build frontend
         run: npm run build --prefix client
