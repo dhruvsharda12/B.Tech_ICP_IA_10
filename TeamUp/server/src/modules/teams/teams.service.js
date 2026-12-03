@@ -81,6 +81,9 @@ export function createTeamsService({ Team, Event, User, Invite, publisher }) {
       maxSize: resolvedMax,
       openRoles: [...new Set(openRoles)],
       status: resolvedMax <= 1 ? 'FULL' : 'OPEN',
+    }).catch((error) => {
+      if (error?.code === 11000) throw new ApiError(409, 'ALREADY_IN_TEAM', 'You are already in a team for this event');
+      throw error;
     });
 
     return hydrateTeam(team.toObject());
@@ -141,6 +144,9 @@ export function createTeamsService({ Team, Event, User, Invite, publisher }) {
   async function updateOpenRoles(teamId, actorId, openRoles) {
     const team = await Team.findById(teamId);
     if (!team) throw new ApiError(404, 'TEAM_NOT_FOUND', 'Team not found');
+    const event = await Event.findById(team.eventId).lean();
+    await syncDeadlineLock(team, event);
+    if (team.status === 'LOCKED') throw new ApiError(409, 'TEAM_LOCKED', 'Team is locked');
     if (String(team.captainId) !== actorId) {
       throw new ApiError(403, 'NOT_CAPTAIN', 'Only the team captain can update open roles');
     }
@@ -196,6 +202,9 @@ export function createTeamsService({ Team, Event, User, Invite, publisher }) {
   async function transferCaptain(teamId, actorId, newCaptainId) {
     const team = await Team.findById(teamId);
     if (!team) throw new ApiError(404, 'TEAM_NOT_FOUND', 'Team not found');
+    const event = await Event.findById(team.eventId).lean();
+    await syncDeadlineLock(team, event);
+    if (team.status === 'LOCKED') throw new ApiError(409, 'TEAM_LOCKED', 'Team is locked');
     if (String(team.captainId) !== actorId) {
       throw new ApiError(403, 'NOT_CAPTAIN', 'Only the captain can transfer captaincy');
     }
