@@ -3,6 +3,27 @@ import { ApiError } from '../../shared/errors/ApiError.js';
 
 const { ObjectId } = mongoose.Types;
 
+
+// Stable, joinable practice spaces. No demo accounts or real user data are reset.
+const PRACTICE_EVENTS = [
+  { id: '7465616d7570000000000001', name: '[Demo] AI Innovation Sprint', description: 'Practice building AI tools and finding complementary teammates. Fictional event hosted by TeamUp.', themes: ['AI', 'DevTools'], location: 'Online practice space', days: 7 },
+  { id: '7465616d7570000000000002', name: '[Demo] Campus Build Challenge', description: 'Practice forming a team around education and student-life projects. Fictional event.', themes: ['EdTech', 'Design'], location: 'Hybrid practice space', days: 14 },
+  { id: '7465616d7570000000000003', name: '[Demo] GreenTech Hack Weekend', description: 'Explore sustainability ideas and rehearse team recruitment. Fictional event.', themes: ['Climate', 'IoT'], location: 'Online practice space', days: 21 },
+];
+
+async function ensurePracticeEvents(Event) {
+  if (process.env.ENABLE_PRACTICE_EVENTS !== 'true') return;
+  const day = 86400000;
+  const now = Date.now();
+  await Promise.all(PRACTICE_EVENTS.map(({ id, days, ...details }) =>
+    Event.updateOne({ _id: new ObjectId(id) }, { $setOnInsert: {
+      ...details, organiserId: new ObjectId('7465616d7570000000000000'),
+      startAt: new Date(now + days * day), endAt: new Date(now + (days + 2) * day),
+      teamDeadline: new Date(now + (days - 1) * day), teamMin: 2, teamMax: 4, participants: [],
+    } }, { upsert: true })
+  ));
+}
+
 export function createEventsService({ Event, Team }) {
   function viewEvent(event, userId, myTeam) {
     const participant = userId
@@ -32,6 +53,7 @@ export function createEventsService({ Event, Team }) {
   }
 
   async function listEvents(userId, { page = 1, limit = 20, search = '' } = {}) {
+    await ensurePracticeEvents(Event);
     const filter = {};
     if (search) {
       const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
