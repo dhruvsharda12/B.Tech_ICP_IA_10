@@ -43,6 +43,12 @@ export function createDeckService({ User, Event, Swipe, Team, DeckImpression, de
       throw new ApiError(403, 'NOT_IN_EVENT', 'Join this hackathon before browsing the deck');
     }
 
+    if (new Date(event.teamDeadline).getTime() <= Date.now()) {
+      throw new ApiError(409, 'EVENT_DEADLINE_PASSED', 'Team formation deadline has passed');
+    }
+    if ((viewer.completeness ?? 0) < 60) {
+      throw new ApiError(403, 'PROFILE_INCOMPLETE', 'Complete your profile before swiping');
+    }
     const revision = safety?.deckRevision ? await safety.deckRevision(userId) : 0;
     const filters = { role, minSkill, availability, mode, includeCooldown: Boolean(includeCooldown) };
     const cacheParams = {
@@ -208,7 +214,23 @@ export function createDeckService({ User, Event, Swipe, Team, DeckImpression, de
     }
 
     // Always re-apply block exclusion before returning cached items
-    const safeDeck = rankedDeck.filter((item) => !excludedSet.has(item.id));
+    const userIds = rankedDeck.filter((item) => item.type === 'USER').map((item) => item.id);
+    const teamIds = rankedDeck.filter((item) => item.type === 'TEAM').map((item) => item.id);
+    const [eligibleUsers, eligibleTeams, fullTeams, currentSwipes, myTeam] = await Promise.all([
+      User.find({ _id: { $in: userIds }, role: 'BUILDER', isBanned: { $ne: true } }).select('_id').lean(),
+      Team.find({ _id: { $in: teamIds }, eventId: eid, status: 'OPEN', $expr: { $lt: [{ $size: '$members' }, '$maxSize'] } }).select('_id captainId').lean(),
+      Team.find({ eventId: eid, $expr: { $gte: [{ $size: '$members' }, '$maxSize'] } }).select('members.userId').lean(),
+      Swipe.find({ eventId: eid, fromUser: uid }).select('targetType targetId action createdAt').lean(),
+      Team.exists({ eventId: eid, 'members.userId': uid }),
+    ]);
+    const fullUserIds = new Set(fullTeams.flatMap((team) => team.members.map((m) => String(m.userId))));
+    const participantIds = new Set((event.participants ?? []).map((p) => String(p.userId)));
+    const validUsers = new Set(eligibleUsers.map((u) => String(u._id)));
+    const validTeams = new Set(eligibleTeams.filter((t) => !excludedSet.has(String(t.captainId))).map((t) => String(t._id)));
+    const cutoff = Date.now() - PASS_COOLDOWN_DAYS * 86400000;
+    const acted = new Set(currentSwipes.filter((s) => !(includeCooldown && s.action === 'PASS' && new Date(s.createdAt).getTime() < cutoff)).map((s) => s.targetType + ':' + s.targetId));
+    const safeDeck = rankedDeck.filter((item) => !excludedSet.has(item.id) && !acted.has(item.type + ':' + item.id) &&
+      (item.type === 'USER' ? validUsers.has(item.id) && participantIds.has(item.id) && !fullUserIds.has(item.id) : !myTeam && validTeams.has(item.id)));
     const offset = decodeOffset(cursor);
     const items = safeDeck.slice(offset, offset + PAGE_LIMIT);
     const nextOffset = offset + PAGE_LIMIT;
