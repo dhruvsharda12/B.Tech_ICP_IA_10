@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
 import request from "supertest";
 
-process.env.NODE_ENV ||= "test";
+process.env.NODE_ENV = "test";
 process.env.PORT ||= "5000";
 process.env.CLIENT_URL ||= "http://localhost:5173";
-process.env.MONGO_URI ||= "mongodb://127.0.0.1:27017/teamup_test";
-process.env.JWT_SECRET ||= "teamup_test_secret_please_replace_in_real_env_123";
-process.env.BCRYPT_SALT_ROUNDS ||= "10";
+process.env.MONGO_URI = process.env.TEST_MONGO_URI || "mongodb://127.0.0.1:27017/teamup_test";
+process.env.JWT_SECRET = "teamup_test_secret_please_replace_in_real_env_123";
+process.env.BCRYPT_SALT_ROUNDS = "10";
 
 const [{ default: app }, { default: mongoose }, { default: User }, { default: Event }, { default: EventParticipant }] =
   await Promise.all([
