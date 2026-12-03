@@ -38,8 +38,12 @@ export function useRealtime(token) {
     const notification = ({ type } = {}) => {
       void cache.invalidateQueries({ queryKey: notificationsKey });
       void cache.invalidateQueries({ queryKey: conversationsKey });
+      void cache.invalidateQueries({ queryKey: ['matches'] });
       if (type === 'TEAM_INVITE' || type === 'TEAM_UPDATED') {
         void cache.invalidateQueries({ queryKey: invitationsKey });
+        void cache.invalidateQueries({ queryKey: ['teams'] });
+        void cache.invalidateQueries({ queryKey: ['team'] });
+        void cache.invalidateQueries({ queryKey: ['event'] });
       }
     };
     const unavailable = ({ matchId }) => {
@@ -49,6 +53,7 @@ export function useRealtime(token) {
     };
     const listeners = {
       connect: connected, disconnect: disconnected, connect_error: error, 'auth:expired': expired,
+      'match:new': notification, 'team:invite': notification, 'team:updated': notification,
       'chat:message': message, 'chat:read': message, notify: notification, 'match:unavailable': unavailable,
     };
     for (const [event, callback] of Object.entries(listeners)) socket.on(event, callback);

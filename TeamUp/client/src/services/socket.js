@@ -1,10 +1,11 @@
 import { io } from 'socket.io-client';
-import { RequestError } from './api.js';
+import { API_ORIGIN, RequestError } from './api.js';
 
-const origin = import.meta.env.VITE_SOCKET_ORIGIN || import.meta.env.VITE_API_ORIGIN || undefined;
+const origin = (import.meta.env.VITE_SOCKET_ORIGIN || API_ORIGIN || '').trim().replace(/\/+$/, '') || undefined;
 export const socket = io(origin, { autoConnect: false, reconnection: true });
 
 export function connectSocket(accessToken) {
+  if (import.meta.env.PROD && !origin) return () => {};
   socket.auth = { token: accessToken };
   socket.connect();
   return () => {

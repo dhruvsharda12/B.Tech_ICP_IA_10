@@ -25,7 +25,6 @@ const updateProfileSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
   headline: z.string().trim().max(160).optional(),
   wantToBuild: z.string().trim().max(400).optional(),
-  photoUrl: z.string().trim().max(3000000).optional(),
   skills: z.array(skillEntrySchema).max(20).optional(),
   roles: z.array(z.enum(TEAM_ROLES)).max(8).optional(),
   interests: z.array(z.string().trim().min(1).max(40)).max(15).optional(),

@@ -1,14 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, RequestError } from '../../services/api.js';
+import { api, apiOrigin, RequestError } from '../../services/api.js';
 import { setTeamUpSession, useSession } from '../../store/session.js';
 
-const ORIGIN = (import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/$/, '');
 const STORAGE_KEY = 'teamup_session_v1';
 
 export async function publicFetch(path, { method = 'GET', body, query, signal } = {}) {
   const token = useSession.getState().accessToken;
   const params = new URLSearchParams(Object.entries(query ?? {}).filter(([, v]) => v != null && v !== ''));
-  const url = `${ORIGIN}/api/v1${path}${params.size ? '?' + params.toString() : ''}`;
+  const url = `${apiOrigin()}/api/v1${path}${params.size ? '?' + params.toString() : ''}`;
   const headers = {};
   if (token) headers.Authorization = 'Bearer ' + token;
   if (body) headers['Content-Type'] = 'application/json';
@@ -17,7 +16,7 @@ export async function publicFetch(path, { method = 'GET', body, query, signal } 
     signal,
     headers,
     body: body ? JSON.stringify(body) : undefined,
-  });
+  }).catch((error) => { if (error.name === 'AbortError') throw error; throw new RequestError('Cannot reach TeamUp backend. Check its URL and service status.', 'BACKEND_UNREACHABLE', 503); });
   const result = await response.json().catch(() => null);
   if (!response.ok || !result?.success) {
     throw new RequestError(

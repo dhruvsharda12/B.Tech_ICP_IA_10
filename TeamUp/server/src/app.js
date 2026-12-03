@@ -12,9 +12,10 @@ export function createApp({ origins, ready }) {
       if (!origin || origins.includes(origin)) return done(null, true);
       return done(new ApiError(403, 'ORIGIN_DENIED', 'Origin is not allowed'));
     },
-    methods: ['GET', 'POST', 'PATCH'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Authorization', 'Content-Type'],
   }));
+  app.use('/api/v1/profile/me/photo', express.json({ limit: '4mb' }));
   app.use(express.json({ limit: '16kb' }));
   app.get('/health', (_req, res) => {
     if (!ready()) return res.status(503).json({ status: 'unavailable' });

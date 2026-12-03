@@ -67,6 +67,9 @@ describe('Concurrency & End-to-End Domain Contracts', () => {
       })
       .expect(201);
     const eventId = eventRes.body.data.event.id;
+    const preflight = await request(server).options('/api/v1/profile/me').set('Origin', origin).set('Access-Control-Request-Method', 'PUT').set('Access-Control-Request-Headers', 'authorization,content-type').expect(204);
+    expect(preflight.headers['access-control-allow-origin']).toBe(origin);
+    expect(preflight.headers['access-control-allow-methods']).toContain('PUT');
 
     const aman = await registerUser({ name: 'Aman', email: 'aman@test.dev', password: 'Password123!' });
     const sara = await registerUser({ name: 'Sara', email: 'sara@test.dev', password: 'Password123!' });

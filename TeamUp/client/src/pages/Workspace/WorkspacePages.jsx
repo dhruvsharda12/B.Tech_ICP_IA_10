@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '../../services/api.js';
+import { api, apiOrigin } from '../../services/api.js';
 import { useSession } from '../../store/session.js';
 import { usePublicProfile } from '../../features/profiles/queries.js';
 import { useMyTeams, useTeam, useMyInvites, useRespondInvite, useRespondJoinRequest, useLeaveTeam, useTransferCaptain, useUpdateOpenRoles } from '../../features/teams/queries.js';
@@ -38,7 +38,7 @@ export function OrganiserPage() {
   const {id}=useParams(), q=useOrganiserStats(id), announce=useBroadcastAnnouncement(id);
   const [message,setMessage]=useState(''), [target,setTarget]=useState('ALL'), [error,setError]=useState('');
   async function csv() {
-    try {const origin=(import.meta.env.VITE_API_ORIGIN??'').replace(/\/$/,'');const res=await fetch(origin+'/api/v1/org/events/'+id+'/export.csv',{headers:{Authorization:'Bearer '+useSession.getState().accessToken}});if(!res.ok)throw new Error('Export failed');const url=URL.createObjectURL(await res.blob());const a=document.createElement('a');a.href=url;a.download='teams.csv';a.click();URL.revokeObjectURL(url);}catch(e){setError(e.message);}
+    try {const origin=apiOrigin();const res=await fetch(origin+'/api/v1/org/events/'+id+'/export.csv',{headers:{Authorization:'Bearer '+useSession.getState().accessToken}});if(!res.ok)throw new Error('Export failed');const url=URL.createObjectURL(await res.blob());const a=document.createElement('a');a.href=url;a.download='teams.csv';a.click();URL.revokeObjectURL(url);}catch(e){setError(e.message);}
   }
   if(!q.data)return <State query={q}/>;
   const d=q.data;

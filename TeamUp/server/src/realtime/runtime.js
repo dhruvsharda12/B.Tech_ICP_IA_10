@@ -37,7 +37,7 @@ export function installRealtime({ app, httpServer, connection, models, env, repo
     publisher,
     chat,
     safety: {
-      isBlocked: safety.isBlocked, excludedIds: safety.excludedIds, deckRevision: safety.deckRevision,
+      isBlocked: safety.isBlocked, excludedIds: safety.excludedIds, deckRevision: safety.deckRevision, limit: safety.limit,
     },
   };
 }
