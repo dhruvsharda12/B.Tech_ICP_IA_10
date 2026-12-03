@@ -9,14 +9,18 @@ function Workspace({ accessToken }) {
   const connectionStatusId = useId();
   const status = useRealtime(accessToken);
   const logout = useLogout();
+  const user = useSession((session) => session.user);
   const notifications = useNotifications();
   const unread = notifications.data?.pages[0]?.unreadCount ?? 0;
   return <>
     <header className="topbar">
       <div className="topbar-inner">
-        <NavLink className="brand" to="/chat">Team<span>Up</span></NavLink>
+        <NavLink className="brand" to="/">Team<span>Up</span></NavLink>
         <nav aria-label="Workspace">
-          <NavLink to="/chat">Messages</NavLink>
+          <NavLink to="/events">Hackathons</NavLink>
+          {user?.role === 'BUILDER' && <NavLink to="/onboarding">Profile</NavLink>}
+          {user?.role === 'BUILDER' && <NavLink to="/chat">Messages</NavLink>}
+          {user?.role === 'ADMIN' && <NavLink to="/admin">Admin</NavLink>}
           <NavLink to="/notifications">Notifications {unread > 0 && <span className="badge">{unread}</span>}</NavLink>
           <button type="button" disabled={logout.isPending} onClick={() => logout.mutate()}>Sign out</button>
         </nav>
