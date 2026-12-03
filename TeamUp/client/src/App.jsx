@@ -16,6 +16,7 @@ export default function App({ signInPath = '/login', inviteToTeam }) {
     <Route path="/u/:username" element={<PublicProfilePage />} />
     <Route path="/register" element={<RegisterPage />} />
     <Route path="/login" element={<LoginPage />} />
+    <Route path="/explore" element={<Navigate to="/events" replace />} />
     <Route element={<ProtectedLayout signInPath={signInPath} />}>
       <Route path="/onboarding" element={<OnboardingPage />} />
       <Route path="/events" element={<EventsPage />} />

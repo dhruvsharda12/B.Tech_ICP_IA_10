@@ -15,7 +15,7 @@ export default function LandingPage() {
           <nav aria-label="Primary">
             <Link to="/events">Hackathons</Link>
             {user ? (
-              <Link to="/onboarding" className="primary text-sm">Open Workspace</Link>
+              <Link to={user.role === 'ADMIN' ? '/admin' : '/events'} className="primary text-sm">Open Workspace</Link>
             ) : (
               <>
                 <Link to="/login">Sign in</Link>
@@ -27,30 +27,22 @@ export default function LandingPage() {
       </header>
 
       <main className="workspace grid gap-10 py-10">
-        <section className="rounded-3xl bg-gradient-to-br from-[#4f46e5] via-[#6366f1] to-[#ff5a5f] text-white p-7 sm:p-12 shadow-xl grid gap-6">
-          <span className="w-fit rounded-full bg-white/20 px-3 py-1 text-xs font-bold uppercase tracking-wider">
-            Hackathon Teammate Matching
-          </span>
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight max-w-2xl">
-            Swipe right on the backend dev your team is missing.
-          </h1>
-          <p className="text-base sm:text-lg text-white/90 max-w-2xl">
-            Stop digging through noisy Discord channels. TeamUp ranks teammates by complementary roles,
-            shared hackathon interests, and overlapping availability — with explainable compatibility scores.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              to={user ? '/events' : '/register'}
-              className="rounded-xl bg-white text-[#4f46e5] px-5 py-3 font-extrabold shadow hover:scale-[1.02] transition"
-            >
-              {user ? 'Browse Hackathons' : 'Create Builder Profile'}
-            </Link>
-            <Link
-              to="/events"
-              className="rounded-xl bg-white/15 border border-white/30 text-white px-5 py-3 font-bold hover:bg-white/25 transition"
-            >
-              Explore Live Events
-            </Link>
+        <section className="hero">
+          <div className="hero-copy">
+            <span className="hero-kicker">Built for hackathon builders</span>
+            <h1>Great ideas need <em>great teammates.</em></h1>
+            <p>Find people who complement your skills, share your interests and can actually build with you. Match, chat and form your next hackathon team.</p>
+            <div className="flex flex-wrap gap-3">
+              <Link to={user ? '/events' : '/register'} className="primary">{user ? 'Find teammates' : 'Get started free'} →</Link>
+              <Link to="/events" className="secondary">Explore hackathons</Link>
+            </div>
+          </div>
+          <div className="hero-preview" aria-label="Illustrative compatibility card">
+            <div className="hero-preview-head"><span>Discovery deck</span><span>✦ TeamUp</span></div>
+            <div className="hero-person"><span className="avatar">S</span><div><strong>Sample builder</strong><p className="muted text-sm">Backend developer · AI &amp; DevTools</p></div></div>
+            <div className="hero-score"><strong>87%</strong><p className="text-sm font-semibold">Example compatibility score</p><div className="score-track"><span /></div></div>
+            <div className="hero-tags"><span>Node.js</span><span>MongoDB</span><span>Weekend available</span></div>
+            <p className="hero-sample">Illustrative preview — real matches are calculated from your profile.</p>
           </div>
         </section>
 
@@ -60,7 +52,8 @@ export default function LandingPage() {
             ['2. Mutual Match & Chat', 'Simultaneous right-swipes create exactly one match, unlock GitHub/LinkedIn links, and open real-time Socket.IO chat.'],
             ['3. Atomic Team Formation', 'Turn matches into teams with role slots, 48h invites, join requests, and race-safe seat caps.'],
           ].map(([title, desc]) => (
-            <article key={title} className="panel p-5 grid gap-2">
+            <article key={title} className="panel feature-tile">
+              <span className="feature-index">{title.split('.')[0].padStart(2, '0')}</span>
               <h2 className="text-base font-extrabold text-[#4f46e5]">{title}</h2>
               <p className="text-sm text-[#636178]">{desc}</p>
             </article>
@@ -73,6 +66,8 @@ export default function LandingPage() {
             <Link to="/events" className="text-sm font-bold text-[#4f46e5]">View all →</Link>
           </div>
           {eventsQuery.isLoading && <p className="muted text-sm">Loading hackathons…</p>}
+          {eventsQuery.isError && <div className="panel p-5"><p className="muted">Live hackathons are temporarily unavailable.</p><button className="secondary mt-3" onClick={() => eventsQuery.refetch()}>Try again</button></div>}
+          {eventsQuery.isSuccess && !events.length && <div className="panel p-5 muted">No hackathons have been published yet.</div>}
           <div className="grid sm:grid-cols-2 gap-4">
             {events.slice(0, 4).map((ev) => (
               <Link key={ev.id} to={`/events/${ev.id}`} className="panel p-5 grid gap-2 hover:border-[#4f46e5] transition">
@@ -94,6 +89,7 @@ export default function LandingPage() {
             ))}
           </div>
         </section>
+        <footer className="landing-footer"><strong>TeamUp · Build better together.</strong><span>Hackathon teammate matching platform</span></footer>
       </main>
     </div>
   );

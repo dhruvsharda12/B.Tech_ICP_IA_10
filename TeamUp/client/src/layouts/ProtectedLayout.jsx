@@ -33,6 +33,7 @@ function Workspace({ accessToken }) {
         {status === 'sign-in-required' ? 'Your session needs to be renewed.'
           : status === 'connecting' ? 'Connecting…' : 'Offline. Reconnecting when available.'}
       </p>}
+      <div className="workspace-top"><div className="flex items-center gap-3"><span className="avatar">{(user?.displayName || user?.name || 'U').slice(0,1).toUpperCase()}</span><div><strong>{user?.displayName || user?.name || 'Builder'}</strong><p className="muted text-xs">{user?.role === 'ADMIN' ? 'Administration' : user?.role === 'ORGANISER' ? 'Organiser workspace' : 'Builder workspace'}</p></div></div><span className="text-xs muted">{status === 'online' ? '● Connected' : 'Connection pending'}</span></div>
       <Outlet context={{ status }} />
     </main>
   </>;
