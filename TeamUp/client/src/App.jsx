@@ -5,7 +5,7 @@ import NotificationsPage from './pages/Notifications/NotificationsPage.jsx';
 import LandingPage from './pages/Landing/LandingPage.jsx';
 import RegisterPage from './pages/Register/RegisterPage.jsx';
 import OnboardingPage from './pages/Onboarding/OnboardingPage.jsx';
-import EventsPage from './pages/Events/EventsPage.jsx';
+import { EventsPage, EventDetailPage } from './pages/Events/EventsPage.jsx';
 import SwipePage from './pages/Swipe/SwipePage.jsx';
 import LoginPage from './pages/Login/LoginPage.jsx';
 
@@ -17,7 +17,7 @@ export default function App({ signInPath = '/login', inviteToTeam }) {
     <Route element={<ProtectedLayout signInPath={signInPath} />}>
       <Route path="/onboarding" element={<OnboardingPage />} />
       <Route path="/events" element={<EventsPage />} />
-      <Route path="/events/:id" element={<EventsPage />} />
+      <Route path="/events/:id" element={<EventDetailPage />} />
       <Route path="/events/:id/swipe" element={<SwipePage />} />
       <Route path="/matches" element={<ChatPage inviteToTeam={inviteToTeam} />} />
       <Route path="/chat/:matchId?" element={<ChatPage inviteToTeam={inviteToTeam} />} />
