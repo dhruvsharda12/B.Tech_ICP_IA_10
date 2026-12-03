@@ -13,6 +13,9 @@ const linksSchema = new mongoose.Schema({
   portfolio: { type: String, trim: true, default: "" }
 }, { _id: false });
 
+const roleOptions = ["FRONTEND", "BACKEND", "FULLSTACK", "ML", "DESIGN", "MOBILE", "DEVOPS", "PITCH/PM"];
+const availabilityOptions = ["WEEKDAY_MORNING", "WEEKDAY_EVE", "WEEKEND_DAY", "WEEKEND_EVE"];
+
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true, maxlength: 80 },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
@@ -22,9 +25,9 @@ const userSchema = new mongoose.Schema({
   photoUrl: { type: String, default: "" },
   headline: { type: String, maxlength: 140, default: "" },
   skills: { type: [skillEntrySchema], default: [] },
-  roles: { type: [String], enum: ["FRONTEND", "BACKEND", "FULLSTACK", "ML", "DESIGN", "MOBILE", "DEVOPS", "PITCH/PM"], default: [] },
+  roles: { type: [{ type: String, enum: roleOptions }], default: [] },
   interests: { type: [String], default: [] },
-  availability: { type: [String], default: [] },
+  availability: { type: [{ type: String, enum: availabilityOptions }], default: [] },
   experienceLevel: { type: Number, min: 1, max: 4, default: 1 },
   college: { type: String, trim: true, default: "" },
   city: { type: String, trim: true, default: "" },
