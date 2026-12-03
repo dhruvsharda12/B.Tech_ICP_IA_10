@@ -17,8 +17,15 @@ const uploadBuffer = (cloudinary, buffer) => new Promise((resolve, reject) => {
 export const uploadProfilePhoto = asyncHandler(async (req, res) => {
   if (!req.file) throw new ApiError(400, "PHOTO_REQUIRED", "Choose a profile photo to upload");
   const cloudinary = configureCloudinary();
-  // Re-encoding with Sharp removes EXIF and other source metadata before upload.
-  const cleanBuffer = await sharp(req.file.buffer).rotate().webp({ quality: 86 }).toBuffer();
+
+  let cleanBuffer;
+  try {
+    // Re-encoding with Sharp removes EXIF and other source metadata before upload.
+    cleanBuffer = await sharp(req.file.buffer).rotate().webp({ quality: 86 }).toBuffer();
+  } catch {
+    throw new ApiError(400, "INVALID_IMAGE", "The uploaded file is not a valid supported image");
+  }
+
   const uploaded = await uploadBuffer(cloudinary, cleanBuffer);
   const user = await User.findById(req.user._id);
   user.photoUrl = uploaded.secure_url;
