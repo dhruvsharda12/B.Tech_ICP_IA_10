@@ -44,6 +44,16 @@ export default function ProfileFormPage() {
     });
   }, [profileQuery.data]);
 
+  const photoUpload = useMutation({
+    mutationFn: async (file) => {
+      const data = new FormData();
+      data.append("photo", file);
+      return (await api.post("/profile/photo", data, { headers: { "Content-Type": "multipart/form-data" } })).data.data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["profile", "me"] }),
+    onError: (err) => setError(err.message)
+  });
+
   const update = (event) => setForm((current) => ({...current,[event.target.name]:event.target.name === "experienceLevel" ? Number(event.target.value) : event.target.value}));
   const toggleValue = (field, value) => setForm((current) => ({
     ...current,
@@ -89,6 +99,14 @@ export default function ProfileFormPage() {
         <div className="mt-5"><div className="mb-2 flex justify-between text-sm"><span className="font-semibold text-slate-600">Profile completeness</span><strong>{profile?.completeness || 0}%</strong></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-coral" style={{width:`${profile?.completeness || 0}%`}} /></div></div>
         <div className="mt-6"><ErrorMessage message={error} /></div>
         <form onSubmit={(event) => {event.preventDefault(); setError(""); saveProfile.mutate();}} className="mt-6 space-y-6">
+          <div className="rounded-2xl border border-slate-200 p-4">
+            <label className="block text-sm font-semibold">Profile photo (JPG, PNG or WebP, maximum 5 MB)
+              <input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoUpload.isPending} onChange={(event) => { const file = event.target.files?.[0]; if (file) photoUpload.mutate(file); event.target.value = ""; }} className="mt-2 block w-full text-sm text-slate-600" />
+            </label>
+            {profile?.photoUrl && <img src={profile.photoUrl} alt="Current profile" className="mt-3 h-20 w-20 rounded-full object-cover" />}
+            {photoUpload.isPending && <p className="mt-2 text-sm text-slate-500">Uploading photo…</p>}
+            <div className="mt-2"><ErrorMessage message={photoUpload.error?.message} /></div>
+          </div>
           <label className="block text-sm font-semibold">Headline<input name="headline" maxLength="140" value={form.headline} onChange={update} placeholder="e.g. Backend developer building useful products" className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3" /></label>
           <fieldset><legend className="text-sm font-semibold">Skills and proficiency</legend><div className="mt-3 grid gap-3 sm:grid-cols-2">{skillsQuery.data?.map((skill) => {
             const selected = form.skills.find((item) => item.skillId === skill._id);
