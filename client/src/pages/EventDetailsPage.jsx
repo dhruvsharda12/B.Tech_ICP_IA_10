@@ -29,6 +29,8 @@ export default function EventDetailsPage() {
       <h2 className="mt-8 text-lg font-black">Themes</h2><div className="mt-3 flex flex-wrap gap-2">{event.themes?.map((theme) => <span key={theme} className="rounded-full bg-indigo/10 px-3 py-1 text-sm font-semibold text-indigo">{theme}</span>)}</div>
       <div className="mt-8 flex flex-wrap gap-3"><button onClick={() => join.mutate()} disabled={join.isPending} className="rounded-xl bg-coral px-6 py-3 font-bold text-white disabled:opacity-50">{join.isPending ? "Joining…" : "Join hackathon"}</button><button onClick={() => leave.mutate()} disabled={leave.isPending} className="rounded-xl border border-slate-200 px-6 py-3 font-bold text-slate-700 disabled:opacity-50">Leave</button></div>
       <div className="mt-4"><ErrorMessage message={join.error?.message || leave.error?.message} /></div>
+      {join.isSuccess && <p role="status" className="mt-3 rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-700">You joined this hackathon.</p>}
+      {leave.isSuccess && <p role="status" className="mt-3 rounded-xl bg-slate-100 p-3 text-sm font-semibold text-slate-700">You left this hackathon.</p>}
     </section>
   </div></main>;
 }
