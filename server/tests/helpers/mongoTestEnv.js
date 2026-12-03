@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
+import { ensureMatchingIndexes } from '../../src/modules/matching/models/ensureIndexes.js';
 
 let mongoServer = null;
 
@@ -7,6 +8,7 @@ export async function startTestMongo() {
   mongoServer = await MongoMemoryServer.create();
   const uri = mongoServer.getUri();
   await mongoose.connect(uri);
+  await ensureMatchingIndexes();
   return uri;
 }
 
