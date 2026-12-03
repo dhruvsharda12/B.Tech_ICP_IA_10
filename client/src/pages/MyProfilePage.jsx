@@ -1,12 +1,17 @@
 import { Link, useNavigate } from "react-router-dom";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "../store/authStore.js";
-import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import LoadingState from "../components/LoadingState.jsx";
 import ErrorMessage from "../components/ErrorMessage.jsx";
 
 export default function MyProfilePage() {
+  const navigate = useNavigate();
+  const clearSession = useAuthStore((state) => state.clearSession);
+  const logout = useMutation({
+    mutationFn: async () => api.post("/auth/logout"),
+    onSettled: () => { clearSession(); navigate("/"); }
+  });
   const {data,isLoading,error} = useQuery({
     queryKey:["profile","me"],
     queryFn:async () => (await api.get("/profile/me")).data.data.profile
