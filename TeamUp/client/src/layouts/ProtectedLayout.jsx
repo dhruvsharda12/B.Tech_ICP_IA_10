@@ -20,6 +20,8 @@ function Workspace({ accessToken }) {
           <NavLink to="/events">Hackathons</NavLink>
           {user?.role === 'BUILDER' && <NavLink to="/onboarding">Profile</NavLink>}
           {user?.role === 'BUILDER' && <NavLink to="/chat">Messages</NavLink>}
+          {user?.role === 'BUILDER' && <NavLink to="/teams">Teams</NavLink>}
+          {user?.role === 'BUILDER' && <NavLink to="/invitations">Invitations</NavLink>}
           {user?.role === 'ADMIN' && <NavLink to="/admin">Admin</NavLink>}
           <NavLink to="/notifications">Notifications {unread > 0 && <span className="badge">{unread}</span>}</NavLink>
           <button type="button" disabled={logout.isPending} onClick={() => logout.mutate()}>Sign out</button>
