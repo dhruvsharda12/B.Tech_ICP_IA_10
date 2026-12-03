@@ -2,6 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { reconcileMatches } from '../../src/modules/matching/match.service.js';
+import { seedMatchingDemoData } from '../../src/modules/matching/seedDemo.js';
 import {
   matchingEventBus,
   registerRealtimeHooks,
@@ -238,5 +239,24 @@ describe('Phase 4 & 7 — Simultaneous Mutual LIKE Concurrency Integration Test'
     expect(page2Res.body.data.items).toHaveLength(1);
     expect(page2Res.body.data.items[0].profile.name).toBe('Rohan');
     expect(page2Res.body.data.hasMore).toBe(false);
+  });
+
+  it('seeds demo event, Aman, Sara, and Neural Ninjas idempotently via seedMatchingDemoData()', async () => {
+    const first = await seedMatchingDemoData();
+    const second = await seedMatchingDemoData();
+
+    expect(first.eventId).toBe(second.eventId);
+    expect(first.users['aman@teamup.dev']).toBe(second.users['aman@teamup.dev']);
+
+    const deckRes = await request(app)
+      .get(`/api/v1/events/${first.eventId}/deck?targetType=USER`)
+      .set('x-user-id', first.users['aman@teamup.dev']);
+
+    expect(deckRes.status).toBe(200);
+    const saraCard = deckRes.body.data.items.find(
+      (i) => i.targetId === first.users['sara@teamup.dev']
+    );
+    expect(saraCard).toBeDefined();
+    expect(saraCard.compatibilityScore).toBe(64);
   });
 });
