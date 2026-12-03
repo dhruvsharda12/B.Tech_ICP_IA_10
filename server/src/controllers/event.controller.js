@@ -5,10 +5,7 @@ import { ApiError } from "../utils/apiError.js";
 import { assertEventOpen, assertEventParticipant } from "../utils/eventEligibility.js";
 import { listEvents, joinEvent, leaveEvent } from "../services/event.service.js";
 
-export const getEvents = asyncHandler(async (req, res) => {
-  const data = await listEvents(req.query);
-  sendSuccess(res, data);
-});
+export const getEvents = asyncHandler(async (req, res) => sendSuccess(res, await listEvents(req.query)));
 
 export const getEvent = asyncHandler(async (req, res) => {
   const event = await Event.findOne({ _id: req.params.id, status: "PUBLISHED" }).populate("organiserId", "name username");
@@ -23,6 +20,7 @@ export const createEvent = asyncHandler(async (req, res) => {
 });
 
 export const updateEvent = asyncHandler(async (req, res) => {
+  if (!req.user.organiserApproved) throw new ApiError(403, "ORGANISER_PENDING", "Organiser approval is required");
   const event = await Event.findById(req.params.id);
   if (!event) throw new ApiError(404, "EVENT_NOT_FOUND", "Hackathon not found");
   if (event.organiserId.toString() !== req.user._id.toString()) throw new ApiError(403, "FORBIDDEN", "You can only edit your own hackathons");
