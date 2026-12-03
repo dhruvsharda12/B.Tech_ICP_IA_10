@@ -40,13 +40,8 @@ async function incrementDbQuotaAtomic(userId, dateKey, field, limit) {
     return { allowed: true, count: updatedExisting[field] };
   }
 
-  // Check if document already exists (which means it hit the limit)
-  const existing = await SwipeQuota.findOne({ userId: userObjId, dateKey }).lean();
-  if (existing) {
-    return { allowed: false, count: existing[field] };
-  }
-
-  // Otherwise insert a new quota doc, handling concurrent creation via E11000 retry
+  // Otherwise insert a new quota doc; if it already exists (either pre-existing at limit
+  // or created concurrently by another request), handle E11000 atomically.
   try {
     const created = await SwipeQuota.create({
       userId: userObjId,
