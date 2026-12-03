@@ -19,6 +19,7 @@ export const authenticate = asyncHandler(async (req, res, next) => {
   const user = await User.findById(payload.sub).select("+tokenVersion");
   if (!user) throw new ApiError(401, "UNAUTHENTICATED", "Account no longer exists");
   if (user.isBanned) throw new ApiError(403, "ACCOUNT_BANNED", "This account is suspended");
+  if (user.role === "ORGANISER" && !user.organiserApproved) throw new ApiError(403, "ORGANISER_PENDING", "Organiser account awaits admin approval");
   if (payload.tokenVersion !== user.tokenVersion) throw new ApiError(401, "SESSION_REVOKED", "This session has been logged out");
   req.user = user;
   next();
