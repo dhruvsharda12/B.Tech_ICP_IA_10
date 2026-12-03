@@ -10,11 +10,12 @@ const DEMO_ACCOUNTS = [
 ];
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
+  const { state } = useLocation();
+  const [email, setEmail] = useState(state?.registered ? state.email ?? '' : '');
   const [password, setPassword] = useState('');
   const login = useLogin();
   const navigate = useNavigate();
-  const { state } = useLocation();
+  const [showPassword, setShowPassword] = useState(false);
 
   function submit(e) {
     e.preventDefault();
@@ -24,8 +25,7 @@ export default function LoginPage() {
         navigate(returnTo, { replace: true });
       } else if (data.user.role === 'ADMIN') navigate('/admin');
       else if (data.user.role === 'ORGANISER') navigate('/events');
-      else if ((data.user.completeness ?? 0) < 60) navigate('/onboarding');
-      else navigate('/events');
+      else navigate('/events', { replace: true });
     }).catch(() => {});
   }
 
@@ -41,11 +41,13 @@ export default function LoginPage() {
           <p className="muted text-sm mt-1">Sign in to swipe, chat, and manage your team.</p>
         </div>
 
+        {state?.registered && <p role="status" className="rounded-xl bg-green-50 text-green-800 p-3 text-sm">Account created successfully. Sign in to start exploring.</p>}
         <form onSubmit={submit} className="grid gap-4">
           <label className="grid gap-1 text-sm">
             <span className="font-semibold">Email</span>
             <input
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -56,7 +58,8 @@ export default function LoginPage() {
           <label className="grid gap-1 text-sm">
             <span className="font-semibold">Password</span>
             <input
-              type="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -64,7 +67,8 @@ export default function LoginPage() {
               className="rounded-lg border border-[#ccc7e2] px-3 py-2"
             />
           </label>
-          {login.isError && <p className="feedback text-sm">{login.error.message}</p>}
+          <button type="button" className="text-sm text-indigo-700 justify-self-end" onClick={() => setShowPassword(v => !v)}>{showPassword ? "Hide password" : "Show password"}</button>
+          {login.isError && <p role="alert" className="feedback text-sm">{login.error.message}</p>}
           <button type="submit" className="primary justify-center" disabled={login.isPending}>
             {login.isPending ? 'Signing in…' : 'Sign in'}
           </button>
