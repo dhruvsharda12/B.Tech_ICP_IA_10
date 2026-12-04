@@ -4,9 +4,10 @@ import { registerChatHandlers } from './chat.handlers.js';
 import { matchRoom, userRoom } from './rooms.js';
 import { isUserOnline } from './presence.js';
 
-export function attachRealtime(httpServer, { origins, auth, chat, safety, publisher, directory, reportError }) {
+export function attachRealtime(httpServer, { origins, auth, chat, safety, publisher, directory, reportError, path = '/socket.io' }) {
   const originAllowed = (origin) => !origin || origins.includes(origin);
   const io = new Server(httpServer, {
+    path,
     cors: { origin: (origin, done) => done(null, originAllowed(origin)) },
     allowRequest: (request, done) => done(null, originAllowed(request.headers.origin)),
     maxHttpBufferSize: 16 * 1024,

@@ -1,9 +1,9 @@
 import { useSession } from '../store/session.js';
 
 export const API_ORIGIN = (import.meta.env.VITE_API_ORIGIN ?? '').trim().replace(/\/+$/, '');
-export function apiOrigin() {
+export function apiOrigin(demo = useSession.getState().demo) {
   if (import.meta.env.PROD && !API_ORIGIN) throw new RequestError('Backend URL is not configured. Set VITE_API_ORIGIN and rebuild.', 'BACKEND_NOT_CONFIGURED', 503);
-  return API_ORIGIN;
+  return API_ORIGIN + (demo ? '/demo' : '');
 }
 
 export class RequestError extends Error {

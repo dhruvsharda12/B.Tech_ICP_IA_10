@@ -1,12 +1,13 @@
 import { create } from 'zustand';
 
-export const useSession = create(() => ({ user: null, accessToken: null }));
+export const useSession = create(() => ({ user: null, accessToken: null, demo: false }));
 
 // Call from Member 1's login/refresh flow and pass null on logout.
 export function setTeamUpSession(session) {
   useSession.setState({
     user: session?.user ?? null,
     accessToken: session?.accessToken ?? null,
+    demo: session?.demo === true,
   });
 }
 

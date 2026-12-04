@@ -9,6 +9,7 @@ function Workspace({ accessToken }) {
   const connectionStatusId = useId();
   const logout = useLogout();
   const user = useSession((session) => session.user);
+  const demo = useSession((session) => session.demo);
   const isPendingOrganiser = user?.role === 'ORGANISER' && user?.isApproved === false;
   const status = useRealtime(isPendingOrganiser ? null : accessToken);
   const notifications = useNotifications({ enabled: !isPendingOrganiser });
@@ -51,6 +52,7 @@ function Workspace({ accessToken }) {
           {effectiveStatus === 'online' ? '● Connected' : effectiveStatus === 'pending-approval' ? 'Awaiting approval' : 'Connection pending'}
         </span>
       </div>
+      {demo && <p className="connection" role="status">Demo workspace — sample data only; changes are shared with other demo visitors.</p>}
       <Outlet context={{ status: effectiveStatus }} />
     </main>
   </>;

@@ -1,11 +1,13 @@
 import { io } from 'socket.io-client';
 import { API_ORIGIN, RequestError } from './api.js';
+import { useSession } from '../store/session.js';
 
 const origin = (import.meta.env.VITE_SOCKET_ORIGIN || API_ORIGIN || '').trim().replace(/\/+$/, '') || undefined;
 export const socket = io(origin, { autoConnect: false, reconnection: true });
 
 export function connectSocket(accessToken) {
   if (import.meta.env.PROD && !origin) return () => {};
+  socket.io.opts.path = useSession.getState().demo ? '/demo/socket.io' : '/socket.io';
   socket.auth = { token: accessToken };
   socket.connect();
   return () => {

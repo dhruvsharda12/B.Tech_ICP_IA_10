@@ -1,4 +1,6 @@
 import { createServer } from 'node:http';
+import express from 'express';
+import { installDemo } from './demo.js';
 import { createApp, installErrorHandlers } from './app.js';
 import { readEnv } from './config/env.js';
 import { connectMongo } from './config/mongodb.js';
@@ -11,7 +13,8 @@ async function main() {
   const env = readEnv();
   const { connection, models } = await connectMongo(env.MONGODB_URI);
   const app = createApp({ origins: env.CLIENT_ORIGINS, ready: () => connection.readyState === 1, reportError });
-  const server = createServer(app);
+  const root = express();
+  const server = createServer(root);
   const realtime = installRealtime({ app, httpServer: server, connection, models, env, reportError });
   try {
     await installDomainModules({ app, connection, realtimeModels: models, realtime, env });
@@ -22,6 +25,17 @@ async function main() {
   }
   const { io } = realtime;
   installErrorHandlers(app, reportError);
+  if (process.env.ENABLE_PUBLIC_DEMO === 'true') {
+    try {
+      const demoApp = await installDemo({ connection, server, env, reportError });
+      root.use('/demo', demoApp);
+      console.log('Isolated TeamUp demo ready');
+    } catch (error) {
+      reportError(error);
+      root.use('/demo', (_req, res) => res.status(503).json({ success: false, error: { code: 'DEMO_UNAVAILABLE', message: 'Demo workspace is unavailable' } }));
+    }
+  }
+  root.use(app);
   server.listen(env.PORT, '0.0.0.0', () => console.log('TeamUp listening on port ' + env.PORT));
   server.on('error', (error) => {
     reportError(error);

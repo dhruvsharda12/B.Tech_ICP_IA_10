@@ -3,12 +3,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useLogin } from '../../features/auth/queries.js';
 
 const DEMO_ACCOUNTS = [
-  { label: 'Aman (Frontend)', email: 'aman@demo.com', pass: 'Builder@123' },
-  { label: 'Sara (Backend)', email: 'sara@demo.com', pass: 'Builder@123' },
-  ...(import.meta.env.DEV ? [
-  { label: 'Organiser', email: 'organiser@demo.com', pass: 'Organiser@123' },
-  { label: 'Admin', email: 'admin@demo.com', pass: 'Admin@123' },
-  ] : []),
+  { label: 'Demo Student (Aman)', email: 'aman@demo.com', pass: 'Builder@123' },
+  { label: 'Demo Student (Sara)', email: 'sara@demo.com', pass: 'Builder@123' },
+  { label: 'Demo Organiser', email: 'organiser@demo.com', pass: 'Organiser@123' },
+  { label: 'Demo Admin', email: 'admin@demo.com', pass: 'Admin@123' },
 ];
 
 export default function LoginPage() {
@@ -84,6 +82,7 @@ export default function LoginPage() {
 
         {(import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO === 'true') && <div className="pt-3 border-t border-[#e9e7f2] grid gap-2">
           <p className="text-xs font-bold uppercase text-[#636178]">Quick demo credentials</p>
+          <p className="muted text-xs">Explore sample accounts in a shared demo workspace. Do not enter personal information.</p>
           <div className="flex flex-wrap gap-1.5">
             {DEMO_ACCOUNTS.map((acct) => (
               <button
