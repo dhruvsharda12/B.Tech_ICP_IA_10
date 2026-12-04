@@ -139,15 +139,17 @@ export default function Conversation({ conversation, user, status, inviteToTeam,
       </div>
       {!unavailable && <details className="profile-peek">
         <summary>Profile &amp; actions</summary>
-        {peer.headline && <p>{peer.headline}</p>}
-        {peer.roles.length > 0 && <p className="muted">{peer.roles.join(' · ')}</p>}
-        <div className="actions">
-          <button type="button" className="secondary" disabled={inviting}
-            onClick={() => inviteToTeam ? void invite() : setShowInvite((open) => !open)}>
-            {inviting ? 'Sending…' : 'Invite to team'}
-          </button>
-          <button type="button" className="secondary" onClick={() => setSafety('report')}>Report</button>
-          <button type="button" className="secondary" onClick={() => setSafety('block')}>Block</button>
+        <div className="profile-peek-body">
+          {peer.headline && <p className="text-sm">{peer.headline}</p>}
+          {peer.roles.length > 0 && <p className="muted text-xs">{peer.roles.join(' · ')}</p>}
+          <div className="actions">
+            <button type="button" className="secondary" disabled={inviting}
+              onClick={() => inviteToTeam ? void invite() : setShowInvite((open) => !open)}>
+              {inviting ? 'Sending…' : 'Invite to team'}
+            </button>
+            <button type="button" className="secondary" onClick={() => setSafety('report')}>Report</button>
+            <button type="button" className="secondary" onClick={() => setSafety('block')}>Block</button>
+          </div>
         </div>
       </details>}
     </div>

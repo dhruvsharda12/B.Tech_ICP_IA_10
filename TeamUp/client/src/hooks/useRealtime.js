@@ -24,11 +24,17 @@ export function useRealtime(token) {
       refresh();
     };
     const disconnected = (reason) => setStatus(reason === 'io server disconnect' ? 'sign-in-required' : 'offline');
-    const error = (failure) => setStatus(
-      ['TOKEN_EXPIRED', 'INVALID_TOKEN', 'ACCOUNT_BANNED', 'INVALID_ACCOUNT', 'SESSION_REVOKED',
-        'ORGANISER_PENDING'].includes(failure?.data?.code)
-        ? 'sign-in-required' : 'offline',
-    );
+    const error = (failure) => {
+      const code = failure?.data?.code;
+      if (code === 'ORGANISER_PENDING') {
+        setStatus('pending-approval');
+        return;
+      }
+      setStatus(
+        ['TOKEN_EXPIRED', 'INVALID_TOKEN', 'ACCOUNT_BANNED', 'INVALID_ACCOUNT', 'SESSION_REVOKED'].includes(code)
+          ? 'sign-in-required' : 'offline',
+      );
+    };
     const expired = () => setStatus('sign-in-required');
     const message = ({ matchId }) => {
       void cache.invalidateQueries({ queryKey: messagesKey(matchId) });

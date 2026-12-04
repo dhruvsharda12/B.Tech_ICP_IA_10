@@ -4,9 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "concurrently \"npm:dev:server\" \"npm:dev:client\"",
-    "dev:server": "npm --prefix server run dev",
-    "dev:client": "npm --prefix client run dev",
-    "build": "npm --prefix client run build"
+    "dev:server": "npm --prefix TeamUp/server run dev",
+    "dev:client": "npm --prefix TeamUp/client run dev",
+    "test": "npm --prefix TeamUp/server test",
+    "lint": "npm --prefix TeamUp/server run lint && npm --prefix TeamUp/client run lint",
+    "build": "npm --prefix TeamUp/client run build"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

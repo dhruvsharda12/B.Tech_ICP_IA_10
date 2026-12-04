@@ -2,12 +2,13 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { api } from '../../services/api.js';
 import { conversationKey, conversationsKey, messagesKey, notificationsKey } from '../../hooks/useRealtime.js';
 
-function usePages(queryKey, path) {
+function usePages(queryKey, path, { enabled = true } = {}) {
   return useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam, signal }) => api(path, { query: { before: pageParam }, signal }),
     initialPageParam: undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
+    enabled,
   });
 }
 
@@ -21,4 +22,4 @@ export function useConversation(matchId) {
   });
 }
 export const useMessages = (matchId) => usePages(messagesKey(matchId), '/matches/' + matchId + '/messages');
-export const useNotifications = () => usePages(notificationsKey, '/notifications');
+export const useNotifications = (options) => usePages(notificationsKey, '/notifications', options);

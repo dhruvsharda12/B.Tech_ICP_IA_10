@@ -5,6 +5,7 @@ import { useNotifications } from '../../features/chat/queries.js';
 import { notificationsKey } from '../../hooks/useRealtime.js';
 import { api } from '../../services/api.js';
 import { useMyInvites, useRespondInvite } from '../../features/teams/queries.js';
+import { useSession } from '../../store/session.js';
 
 const labels = {
   MATCH_NEW: 'New match',
@@ -18,14 +19,25 @@ const labels = {
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 export default function NotificationsPage() {
-  const query = useNotifications();
+  const user = useSession((s) => s.user);
+  const isPendingOrganiser = user?.role === 'ORGANISER' && user?.isApproved === false;
+  const query = useNotifications({ enabled: !isPendingOrganiser });
   const cache = useQueryClient();
-  const invitations = useMyInvites();
+  const invitations = useMyInvites({ enabled: !isPendingOrganiser });
   const respond = useRespondInvite();
   const mark = useMutation({
     mutationFn: (id) => api('/notifications/' + (id ? id + '/read' : 'read-all'), { method: 'PATCH' }),
     onSuccess: () => cache.invalidateQueries({ queryKey: notificationsKey }),
   });
+
+  if (isPendingOrganiser) {
+    return <>
+      <div className="page-title"><h1>Notifications</h1></div>
+      <section className="panel notification-panel">
+        <p className="muted">Your organiser account is awaiting admin approval before notifications are enabled.</p>
+      </section>
+    </>;
+  }
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
   const unread = query.data?.pages[0]?.unreadCount ?? 0;
   const pendingInvites = new Set(invitations.data?.items.map(({ id }) => id));

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import CreateTeamModal from '../../components/teams/CreateTeamModal.jsx';
 import { useCreateEvent, useEvent, useEvents, useJoinEvent, useLeaveEvent } from '../../features/events/queries.js';
@@ -50,7 +50,11 @@ export function EventsPage() {
       <div className="page-title">
         <div>
           <h1>Hackathons</h1>
-          <p className="muted text-sm">Pick an event, set your team role needs, and start swiping.</p>
+          <p className="muted text-sm">
+            {user?.role === 'ORGANISER' || user?.role === 'ADMIN'
+              ? 'Manage hackathon spaces, review team formation, and send announcements.'
+              : 'Pick an event, set your team role needs, and start swiping.'}
+          </p>
         </div>
         {canCreate && (
           <button type="button" className="primary" onClick={() => setShowCreate((v) => !v)}>
@@ -91,7 +95,7 @@ export function EventsPage() {
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
           />
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
             <label className="grid gap-1">
               <span>Min team size</span>
               <input type="number" min={1} max={10} value={form.teamMin} onChange={(e) => setForm({ ...form, teamMin: e.target.value })} className="rounded-lg border border-[#ccc7e2] px-3 py-2" />
@@ -103,6 +107,14 @@ export function EventsPage() {
             <label className="grid gap-1">
               <span>Location</span>
               <input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} className="rounded-lg border border-[#ccc7e2] px-3 py-2" />
+            </label>
+            <label className="grid gap-1">
+              <span>Start date</span>
+              <input type="date" value={form.startAt} onChange={(e) => setForm({ ...form, startAt: e.target.value })} className="rounded-lg border border-[#ccc7e2] px-3 py-2" />
+            </label>
+            <label className="grid gap-1">
+              <span>End date</span>
+              <input type="date" value={form.endAt} onChange={(e) => setForm({ ...form, endAt: e.target.value })} className="rounded-lg border border-[#ccc7e2] px-3 py-2" />
             </label>
             <label className="grid gap-1">
               <span>Team deadline</span>
@@ -181,6 +193,11 @@ export function EventDetailPage() {
   const [showTeamModal, setShowTeamModal] = useState(false);
 
   const ev = eventQuery.data?.event;
+  useEffect(() => {
+    if (!ev?.joined) return;
+    if (Array.isArray(ev.myNeeds)) setNeeds(ev.myNeeds);
+    if (ev.myMode) setMode(ev.myMode);
+  }, [ev?.id, ev?.joined, ev?.myNeeds, ev?.myMode]);
   if (eventQuery.isLoading) return <p className="muted">Loading event…</p>;
   if (eventQuery.isError) return <p className="feedback">{eventQuery.error.message}</p>;
   if (!ev) return null;

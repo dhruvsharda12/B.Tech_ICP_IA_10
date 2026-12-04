@@ -28,10 +28,11 @@ export function useCreateTeam() {
   });
 }
 
-export function useMyInvites() {
+export function useMyInvites({ enabled = true } = {}) {
   return useQuery({
     queryKey: ['invites', 'mine'],
     queryFn: () => api('/invites/mine'),
+    enabled,
   });
 }
 

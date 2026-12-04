@@ -1,6 +1,19 @@
 import { z } from 'zod';
 
 const optionalText = z.string().trim().transform((value) => value || undefined).optional();
+const normalizeRedisUrl = (value) => {
+  const trimmed = typeof value === 'string' ? value.trim().replace(/^["']|["']$/g, '') : '';
+  if (!trimmed) return undefined;
+  if (/^rediss?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.hostname) return `https://${parsed.hostname}`;
+    } catch {
+      return trimmed;
+    }
+  }
+  return trimmed;
+};
 const environment = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//),
@@ -16,7 +29,7 @@ const environment = z.object({
         return false;
       }
     })).min(1)),
-  UPSTASH_REDIS_REST_URL: optionalText.pipe(z.url({ protocol: /^https$/ }).optional()),
+  UPSTASH_REDIS_REST_URL: z.string().optional().transform(normalizeRedisUrl).pipe(z.url({ protocol: /^https$/ }).optional()),
   UPSTASH_REDIS_REST_TOKEN: optionalText,
 }).refine((env) => Boolean(env.UPSTASH_REDIS_REST_URL) === Boolean(env.UPSTASH_REDIS_REST_TOKEN),
   { path: ['UPSTASH_REDIS_REST_URL'], message: 'Set both Redis REST settings together' });

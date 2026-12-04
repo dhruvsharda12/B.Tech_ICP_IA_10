@@ -58,7 +58,18 @@ export default function OnboardingPage() {
   }, [profileQuery.data]);
 
   const user = profileQuery.data?.user;
-  const completeness = user?.completeness ?? 0;
+  const completeness = (() => {
+    let score = 10;
+    if (form.headline?.trim().length >= 6) score += 15;
+    if (form.roles.length >= 1) score += 20;
+    if (form.skills.length >= 2) score += 25;
+    else if (form.skills.length === 1) score += 12;
+    if (form.availability.length >= 1) score += 10;
+    if (form.interests.length >= 1) score += 10;
+    if (form.college?.trim() || form.city?.trim()) score += 5;
+    if (form.wantToBuild?.trim() || form.links?.github || form.links?.linkedin) score += 5;
+    return Math.min(100, score);
+  })();
 
   function toggleArray(field, item) {
     setForm((prev) => ({
