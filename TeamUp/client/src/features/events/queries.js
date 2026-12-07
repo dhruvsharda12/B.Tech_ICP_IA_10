@@ -5,7 +5,16 @@ import { publicFetch } from '../auth/queries.js';
 export function useEvents(search = '') {
   return useQuery({
     queryKey: ['events', search],
-    queryFn: () => publicFetch('/events', { query: { search } }),
+    queryFn: async ({ signal }) => {
+      const first = await publicFetch('/events', { query: { search, page: 1, limit: 50 }, signal });
+      const items = [...first.items];
+      for (let page = 2; page <= first.totalPages; page++) {
+        const next = await publicFetch('/events', { query: { search, page, limit: 50 }, signal });
+        items.push(...next.items);
+      }
+      return { ...first, items: [...new Map(items.map(item => [item.id, item])).values()] };
+    },
+    refetchInterval: 15000,
   });
 }
 

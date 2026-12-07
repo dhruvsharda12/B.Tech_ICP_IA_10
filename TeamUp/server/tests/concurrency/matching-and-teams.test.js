@@ -40,6 +40,40 @@ afterAll(async () => {
 });
 
 describe('Concurrency & End-to-End Domain Contracts', () => {
+  it('shares demo event metadata with real users without copying private membership or approval data', async () => {
+    const { registerEventModel } = await import('../../src/modules/events/event.model.js');
+    const { syncDemoCatalogue } = await import('../../src/modules/events/events.service.js');
+    const sourceDb = connection.useDb('teamup_public_demo_catalogue_test', { useCache: true });
+    const DemoEvent = registerEventModel(sourceDb);
+    const Event = domain.domainModels.Event;
+    const owner = new mongoose.Types.ObjectId();
+    const student = new mongoose.Types.ObjectId();
+    const day = 86400000;
+    const now = Date.now();
+    const source = await DemoEvent.create({
+      organiserId: owner, name: 'New public sample hackathon', description: 'Practice event',
+      startAt: new Date(now + 2 * day), endAt: new Date(now + 3 * day),
+      teamDeadline: new Date(now + day), participants: [{ userId: student }],
+      joinRequests: [{ userId: student, status: 'PENDING' }],
+    });
+    try {
+      await syncDemoCatalogue(Event, DemoEvent);
+      const copied = await Event.findById(source._id).lean();
+      expect(copied.name).toBe('[Demo] New public sample hackathon');
+      expect(String(copied.organiserId)).not.toBe(String(owner));
+      expect(copied.participants).toEqual([]);
+      expect(copied.joinRequests).toEqual([]);
+      const realStudent = new mongoose.Types.ObjectId();
+      await Event.updateOne({ _id: source._id }, { $push: { participants: { userId: realStudent } } });
+      await syncDemoCatalogue(Event, DemoEvent);
+      const again = await Event.findById(source._id).lean();
+      expect(again.participants.map(p => String(p.userId))).toEqual([String(realStudent)]);
+      expect(await Event.countDocuments({ _id: source._id })).toBe(1);
+    } finally {
+      await Event.deleteOne({ _id: source._id });
+      await DemoEvent.deleteOne({ _id: source._id });
+    }
+  });
   it('handles simultaneous mutual likes with exactly one match and atomic team seat checks', async () => {
     const admin = await registerUser({ name: 'Admin', email: 'admin@test.dev', password: 'Password123!' });
     await domain.domainModels.User.updateOne({ _id: admin.user.id }, { $set: { role: 'ADMIN' } });

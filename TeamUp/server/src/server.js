@@ -16,8 +16,9 @@ async function main() {
   const root = express();
   const server = createServer(root);
   const realtime = installRealtime({ app, httpServer: server, connection, models, env, reportError });
+  let demoEvent = null;
   try {
-    await installDomainModules({ app, connection, realtimeModels: models, realtime, env });
+    await installDomainModules({ app, connection, realtimeModels: models, realtime, env, getDemoEvent: () => demoEvent });
   } catch (error) {
     await realtime.io.close();
     await connection.close();
@@ -27,8 +28,9 @@ async function main() {
   installErrorHandlers(app, reportError);
   if (process.env.ENABLE_PUBLIC_DEMO === 'true') {
     try {
-      const demoApp = await installDemo({ connection, server, env, reportError });
-      root.use('/demo', demoApp);
+      const demo = await installDemo({ connection, server, env, reportError });
+      demoEvent = demo.Event;
+      root.use('/demo', demo.app);
       console.log('Isolated TeamUp demo ready');
     } catch (error) {
       reportError(error);

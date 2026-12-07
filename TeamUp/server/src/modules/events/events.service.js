@@ -31,7 +31,32 @@ async function ensurePracticeEvents(Event) {
   if (demo) await Event.updateMany({ _id: { $in: PRACTICE_EVENTS.map(e => new ObjectId(e.id)) }, organiserId: new ObjectId(PRACTICE_OWNER) }, { $set: { organiserId } });
 }
 
-export function createEventsService({ Event, Team, User, publisher }) {
+// A public demo event may be discovered by real users as a practice event.
+export async function syncDemoCatalogue(Event, DemoEvent, eventId) {
+  if (!DemoEvent || DemoEvent.db === Event.db || Event.db.name.startsWith('teamup_public_demo_')) return;
+  const filter = eventId ? { _id: eventId } : {};
+  const source = DemoEvent.find(filter).select('_id name description startAt endAt teamDeadline teamMin teamMax themes location createdAt').lean();
+  // Stream the source so the catalogue can grow without loading all records in memory.
+  for await (const row of source.cursor()) {
+    const name = row.name.startsWith('[Demo]') ? row.name : '[Demo] ' + row.name;
+    try {
+      await Event.updateOne({ _id: row._id }, { $setOnInsert: {
+        organiserId: new ObjectId(PRACTICE_OWNER), name: name.slice(0, 140),
+        description: row.description, startAt: row.startAt, endAt: row.endAt,
+        teamDeadline: row.teamDeadline, teamMin: row.teamMin, teamMax: row.teamMax,
+        themes: row.themes, location: row.location, createdAt: row.createdAt,
+        participants: [], joinRequests: [],
+      } }, { upsert: true, runValidators: true });
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+    }
+  }
+}
+
+export function createEventsService({ Event, Team, User, publisher, getDemoEvent = () => null }) {
+  async function refreshCatalogue(eventId) {
+    await syncDemoCatalogue(Event, getDemoEvent(), eventId);
+  }
   function viewEvent(event, userId, myTeam) {
     const participant = userId
       ? (event.participants ?? []).find((p) => String(p.userId) === String(userId))
@@ -62,6 +87,7 @@ export function createEventsService({ Event, Team, User, publisher }) {
   }
 
   async function listEvents(userId, { page = 1, limit = 20, search = '' } = {}) {
+    await refreshCatalogue();
     await ensurePracticeEvents(Event);
     const filter = {};
     if (search) {
@@ -88,6 +114,7 @@ export function createEventsService({ Event, Team, User, publisher }) {
   }
 
   async function getEvent(eventId, userId) {
+    await refreshCatalogue(eventId);
     const event = await Event.findById(eventId).lean();
     if (!event) throw new ApiError(404, 'EVENT_NOT_FOUND', 'Hackathon event not found');
     const myTeam = userId && Team
@@ -125,6 +152,7 @@ export function createEventsService({ Event, Team, User, publisher }) {
   }
 
   async function joinEvent(eventId, userId, { needs = [], mode = 'HYBRID' } = {}) {
+    await refreshCatalogue(eventId);
     const uid = new ObjectId(userId);
     let notices = [];
     await Event.db.transaction(async (session) => {

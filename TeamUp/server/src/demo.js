@@ -73,5 +73,5 @@ export async function installDemo({ connection, server, env, reportError }) {
   const realtime = installRealtime({ app, httpServer: server, connection: db, models, env: demoEnv, reportError, socketPath: '/demo/socket.io' });
   await installDomainModules({ app, connection: db, realtimeModels: models, realtime, env: demoEnv });
   installErrorHandlers(app, reportError);
-  return app;
+  return { app, Event };
 }
