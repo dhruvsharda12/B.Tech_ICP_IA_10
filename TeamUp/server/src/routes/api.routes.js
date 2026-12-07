@@ -28,7 +28,7 @@ import { createOrganiserRoutes } from '../modules/organiser/organiser.routes.js'
 import { createAdminService } from '../modules/admin/admin.service.js';
 import { createAdminRoutes } from '../modules/admin/admin.routes.js';
 
-export async function installDomainModules({ app, connection, realtimeModels, realtime, env, getDemoEvent }) {
+export async function installDomainModules({ app, connection, realtimeModels, realtime, env, getDemoEvent, getDemoPublisher, productionEventsService }) {
   const domainModels = await registerDomainModels(connection);
   const { User, Profile, Skill, Event, Swipe, DeckImpression, Match, Team, Invite } = domainModels;
 
@@ -70,7 +70,7 @@ export async function installDomainModules({ app, connection, realtimeModels, re
   });
   const skillsService = createSkillsService({ Skill });
   const profileService = createProfileService({ User, Profile, Skill, Match, safety: realtime.safety });
-  const eventsService = createEventsService({ Event, Team, User, publisher: realtime.publisher, getDemoEvent });
+  const eventsService = createEventsService({ Event, Team, User, publisher: realtime.publisher, getDemoEvent, getDemoPublisher, productionEventsService });
   const deckService = createDeckService({
     User,
     Event,

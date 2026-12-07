@@ -53,10 +53,28 @@ export async function syncDemoCatalogue(Event, DemoEvent, eventId) {
   }
 }
 
-export function createEventsService({ Event, Team, User, publisher, getDemoEvent = () => null }) {
+export function createEventsService({ Event, Team, User, publisher, getDemoEvent = () => null, getDemoPublisher = () => null, productionEventsService }) {
   async function refreshCatalogue(eventId) {
     await syncDemoCatalogue(Event, getDemoEvent(), eventId);
   }
+  async function practiceSource(eventId) {
+    const source = getDemoEvent();
+    if (!source || source.db === Event.db) return null;
+    return source.findById(eventId).select('_id organiserId name').lean();
+  }
+
+  async function notifyPracticeReviewer(eventId, requestId, source) {
+    const demoPublisher = getDemoPublisher();
+    const demoUser = getDemoEvent()?.db.models.User;
+    if (!demoPublisher || !demoUser || !source || !requestId) return;
+    const admins = await demoUser.find({ role: 'ADMIN', isBanned: { $ne: true } }).select('_id').lean();
+    const recipients = new Set([String(source.organiserId), ...admins.map(u => String(u._id))]);
+    await Promise.all([...recipients].map(recipientId => demoPublisher.publish({
+      recipientId, type: 'EVENT_JOIN_REQUEST', dedupeKey: 'practice-review:' + requestId,
+      payload: { eventId, message: 'An anonymous practice join request is awaiting review for ' + source.name },
+    })));
+  }
+
   function viewEvent(event, userId, myTeam) {
     const participant = userId
       ? (event.participants ?? []).find((p) => String(p.userId) === String(userId))
@@ -78,6 +96,7 @@ export function createEventsService({ Event, Team, User, publisher, getDemoEvent
       participantCount: event.participants?.length ?? 0,
       joined: Boolean(participant),
       joinRequestStatus: participant ? 'APPROVED' : request?.status === 'APPROVED' ? null : request?.status ?? null,
+      demoReviewAllowed: Boolean(request?.demoReviewAllowed),
       myNeeds: participant?.needs ?? request?.needs ?? [],
       myMode: participant?.mode ?? request?.mode ?? 'HYBRID',
       myTeamId: myTeam ? String(myTeam._id) : null,
@@ -120,7 +139,7 @@ export function createEventsService({ Event, Team, User, publisher, getDemoEvent
     const myTeam = userId && Team
       ? await Team.findOne({ eventId: event._id, 'members.userId': new ObjectId(userId) }).select('_id').lean()
       : null;
-    return viewEvent(event, userId, myTeam);
+    return { ...viewEvent(event, userId, myTeam), practiceReviewAvailable: String(event.organiserId) === PRACTICE_OWNER && Boolean(await practiceSource(eventId)) };
   }
 
   async function createEvent(organiserId, input) {
@@ -151,26 +170,40 @@ export function createEventsService({ Event, Team, User, publisher, getDemoEvent
     if (notice) await publisher.dispatch(notice).catch(() => {});
   }
 
-  async function joinEvent(eventId, userId, { needs = [], mode = 'HYBRID' } = {}) {
+  async function joinEvent(eventId, userId, { needs = [], mode = 'HYBRID', demoReviewAllowed } = {}) {
     await refreshCatalogue(eventId);
     const uid = new ObjectId(userId);
+    const source = demoReviewAllowed === true ? await practiceSource(eventId) : null;
     let notices = [];
+    let practiceRequestId = null;
     await Event.db.transaction(async (session) => {
       notices = [];
+      practiceRequestId = null;
       const event = await Event.findById(eventId).session(session);
       if (!event) throw new ApiError(404, 'EVENT_NOT_FOUND', 'Hackathon event not found');
       checkDeadline(event);
+      if (demoReviewAllowed === true && (!source || String(event.organiserId) !== PRACTICE_OWNER)) {
+        throw new ApiError(400, 'PRACTICE_REVIEW_UNAVAILABLE', 'Practice reviewer is unavailable for this event');
+      }
       const existing = event.participants.find((p) => p.userId.equals(uid));
       if (existing) {
         existing.needs = [...new Set(needs)];
         existing.mode = mode;
       } else {
         const pending = event.joinRequests.find((r) => r.userId.equals(uid));
-        if (pending?.status === 'PENDING') return;
+        if (pending?.status === 'PENDING') {
+          if (typeof demoReviewAllowed === 'boolean') {
+            pending.demoReviewAllowed = demoReviewAllowed;
+            await event.save({ session });
+            if (demoReviewAllowed) practiceRequestId = String(pending._id);
+          }
+          return;
+        }
         if (pending?.status === 'REJECTED') throw new ApiError(409, 'REQUEST_REJECTED', 'Your request was rejected');
         if (pending) event.joinRequests.pull(pending._id);
-        event.joinRequests.push({ userId: uid, needs: [...new Set(needs)], mode, status: 'PENDING' });
+        event.joinRequests.push({ userId: uid, needs: [...new Set(needs)], mode, status: 'PENDING', demoReviewAllowed: demoReviewAllowed === true });
         const request = event.joinRequests[event.joinRequests.length - 1];
+        if (demoReviewAllowed) practiceRequestId = String(request._id);
         if (publisher) {
           const recipients = String(event.organiserId) === PRACTICE_OWNER
             ? (await User.find({ role: 'ADMIN', isBanned: { $ne: true } }).select('_id').session(session).lean()).map(u => String(u._id))
@@ -184,6 +217,7 @@ export function createEventsService({ Event, Team, User, publisher, getDemoEvent
       await event.save({ session });
     });
     await Promise.all(notices.map(dispatchNotice));
+    if (practiceRequestId) await notifyPracticeReviewer(eventId, practiceRequestId, source).catch(() => {});
     return getEvent(eventId, userId);
   }
 
@@ -194,22 +228,44 @@ export function createEventsService({ Event, Team, User, publisher, getDemoEvent
     const pending = (event.joinRequests ?? []).filter((r) => r.status === 'PENDING');
     const users = await User.find({ _id: { $in: pending.map((r) => r.userId) } }).select('name displayName email').lean();
     const byId = new Map(users.map((u) => [String(u._id), u]));
-    return pending.map((r) => {
+    const local = pending.map((r) => {
       const u = byId.get(String(r.userId));
       return { id: String(r._id), userId: String(r.userId), name: u?.displayName || u?.name || 'Student',
         email: u?.email ?? '', needs: r.needs, mode: r.mode, requestedAt: r.requestedAt };
     });
+    if (!productionEventsService) return local;
+    return [...local, ...await productionEventsService.listPracticeRequests(eventId, actor)];
   }
 
-  async function reviewJoinRequest(eventId, requestId, actor, status) {
+  async function authorizePracticeReviewer(eventId, actor) {
+    const source = await practiceSource(eventId);
+    if (!source) throw new ApiError(404, 'EVENT_NOT_FOUND', 'Practice event not found');
+    checkReviewer(source, actor);
+  }
+
+  async function listPracticeRequests(eventId, actor) {
+    await authorizePracticeReviewer(eventId, actor);
+    const event = await Event.findOne({ _id: eventId, organiserId: PRACTICE_OWNER }).select('joinRequests').lean();
+    return (event?.joinRequests ?? []).filter(r => r.status === 'PENDING' && r.demoReviewAllowed === true)
+      .map(r => ({ id: String(r._id), workspace: 'PRACTICE', name: 'Anonymous practice applicant' }));
+  }
+
+  async function reviewPracticeRequest(eventId, requestId, actor, status) {
+    await authorizePracticeReviewer(eventId, actor);
+    return reviewJoinRequest(eventId, requestId, actor, status, { practice: true });
+  }
+
+  async function reviewJoinRequest(eventId, requestId, actor, status, { practice = false } = {}) {
     let notice;
     await Event.db.transaction(async (session) => {
       notice = null;
       const event = await Event.findById(eventId).session(session);
       if (!event) throw new ApiError(404, 'EVENT_NOT_FOUND', 'Hackathon event not found');
-      checkReviewer(event, actor);
+      if (practice) {
+        if (String(event.organiserId) !== PRACTICE_OWNER) throw new ApiError(403, 'FORBIDDEN', 'Only practice events can be reviewed here');
+      } else checkReviewer(event, actor);
       const request = event.joinRequests.id(requestId);
-      if (!request) throw new ApiError(404, 'REQUEST_NOT_FOUND', 'Join request not found');
+      if (!request || (practice && request.demoReviewAllowed !== true)) throw new ApiError(404, 'REQUEST_NOT_FOUND', 'Join request not found');
       if (request.status === status) return;
       if (request.status !== 'PENDING') throw new ApiError(409, 'REQUEST_REVIEWED', 'Request has already been reviewed');
       if (status === 'APPROVED') {
@@ -221,6 +277,7 @@ export function createEventsService({ Event, Team, User, publisher, getDemoEvent
       request.status = status;
       request.reviewedAt = new Date();
       request.reviewedBy = new ObjectId(actor.id);
+      request.reviewedInDemo = practice;
       await event.save({ session });
       if (publisher) notice = await publisher.record({
         recipientId: String(request.userId), type: status === 'APPROVED' ? 'EVENT_JOIN_APPROVED' : 'EVENT_JOIN_REJECTED',
@@ -230,6 +287,17 @@ export function createEventsService({ Event, Team, User, publisher, getDemoEvent
     });
     await dispatchNotice(notice);
     return { status };
+  }
+
+  async function reviewRequest(eventId, requestId, actor, status, workspace) {
+    if (workspace === 'PRACTICE') {
+      if (!productionEventsService) throw new ApiError(403, 'FORBIDDEN', 'Practice reviewer is unavailable');
+      const event = await Event.findById(eventId).lean();
+      if (!event) throw new ApiError(404, 'EVENT_NOT_FOUND', 'Hackathon event not found');
+      checkReviewer(event, actor);
+      return productionEventsService.reviewPracticeRequest(eventId, requestId, actor, status);
+    }
+    return reviewJoinRequest(eventId, requestId, actor, status);
   }
 
   async function leaveEvent(eventId, userId) {
@@ -247,5 +315,5 @@ export function createEventsService({ Event, Team, User, publisher, getDemoEvent
     return viewEvent(event, userId, null);
   }
 
-  return { listEvents, getEvent, createEvent, joinEvent, leaveEvent, listJoinRequests, reviewJoinRequest };
+  return { listEvents, getEvent, createEvent, joinEvent, leaveEvent, listJoinRequests, reviewJoinRequest: reviewRequest, listPracticeRequests, reviewPracticeRequest };
 }

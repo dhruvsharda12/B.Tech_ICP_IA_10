@@ -192,6 +192,7 @@ export function EventDetailPage() {
   const [needs, setNeeds] = useState(['BACKEND', 'DESIGN']);
   const [mode, setMode] = useState('HYBRID');
   const [showTeamModal, setShowTeamModal] = useState(false);
+  const [allowPracticeReview, setAllowPracticeReview] = useState(false);
 
   const ev = eventQuery.data?.event;
   useEffect(() => {
@@ -273,7 +274,11 @@ export function EventDetailPage() {
               <option value="REMOTE">Remote</option>
             </select>
           </label>
-          {!ev.joined && ev.joinRequestStatus === 'PENDING' && <p role="status">Request pending — waiting for organiser approval.</p>}
+          {!ev.joined && ev.joinRequestStatus === 'PENDING' && <p role="status">Request pending — waiting for {ev.demoReviewAllowed ? 'an anonymous practice reviewer or real administrator' : 'an authorised organiser or administrator'}.</p>}
+          {ev.practiceReviewAvailable && !ev.joined && !ev.deadlinePassed && (!ev.joinRequestStatus || ev.joinRequestStatus === 'PENDING') && <div className="grid gap-2">
+            <p className="muted text-sm">Practice event: public demo reviewers may approve or reject an anonymous request only if you opt in. Your name, email, profile and messages are not shared.</p>
+            {ev.joinRequestStatus === 'PENDING' ? <button type="button" className="secondary w-fit" disabled={joinEvent.isPending} onClick={() => joinEvent.mutate({ demoReviewAllowed: !ev.demoReviewAllowed })}>{ev.demoReviewAllowed ? 'Withdraw demo review permission' : 'Allow anonymous demo review'}</button> : <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={allowPracticeReview} onChange={e => setAllowPracticeReview(e.target.checked)}/> Allow anonymous demo review</label>}
+          </div>}
           {!ev.joined && ev.joinRequestStatus === 'REJECTED' && <p role="status">Your join request was rejected.</p>}
           {ev.deadlinePassed && <p className="muted">Registration is closed.</p>}
           {joinEvent.isError && <p className="feedback text-sm">{joinEvent.error.message}</p>}
@@ -283,7 +288,7 @@ export function EventDetailPage() {
               type="button"
               className="primary"
               disabled={joinEvent.isPending || ev.deadlinePassed || (!ev.joined && ['PENDING', 'REJECTED'].includes(ev.joinRequestStatus))}
-              onClick={() => joinEvent.mutate({ needs, mode })}
+              onClick={() => joinEvent.mutate({ needs, mode, ...(ev.practiceReviewAvailable && !ev.joined ? { demoReviewAllowed: allowPracticeReview } : {}) })}
             >
               {ev.joined ? 'Update preferences' : ev.joinRequestStatus === 'PENDING' ? 'Request sent' : ev.joinRequestStatus === 'REJECTED' ? 'Request rejected' : 'Request to join'}
             </button>

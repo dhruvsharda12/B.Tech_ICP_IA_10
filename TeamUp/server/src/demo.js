@@ -16,7 +16,7 @@ const accounts = [
 ];
 const oid = (key) => new mongoose.Types.ObjectId(createHash('sha256').update('teamup-public-demo:' + key).digest('hex').slice(0, 24));
 
-export async function installDemo({ connection, server, env, reportError }) {
+export async function installDemo({ connection, server, env, reportError, productionEventsService }) {
   const name = 'teamup_public_demo_' + createHash('sha256').update(connection.name).digest('hex').slice(0, 12);
   if (connection.name === name) throw new Error('Demo database must be separate');
   const db = connection.useDb(name, { useCache: true });
@@ -71,7 +71,7 @@ export async function installDemo({ connection, server, env, reportError }) {
     next();
   });
   const realtime = installRealtime({ app, httpServer: server, connection: db, models, env: demoEnv, reportError, socketPath: '/demo/socket.io' });
-  await installDomainModules({ app, connection: db, realtimeModels: models, realtime, env: demoEnv });
+  await installDomainModules({ app, connection: db, realtimeModels: models, realtime, env: demoEnv, productionEventsService });
   installErrorHandlers(app, reportError);
-  return { app, Event };
+  return { app, Event, publisher: realtime.publisher };
 }

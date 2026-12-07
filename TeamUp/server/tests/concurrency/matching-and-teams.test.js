@@ -69,6 +69,20 @@ describe('Concurrency & End-to-End Domain Contracts', () => {
       const again = await Event.findById(source._id).lean();
       expect(again.participants.map(p => String(p.userId))).toEqual([String(realStudent)]);
       expect(await Event.countDocuments({ _id: source._id })).toBe(1);
+      const { createEventsService } = await import('../../src/modules/events/events.service.js');
+      const service = createEventsService({ Event, Team: domain.domainModels.Team, User: domain.domainModels.User, getDemoEvent: () => DemoEvent });
+      const applicant = new mongoose.Types.ObjectId();
+      const privateApplicant = new mongoose.Types.ObjectId();
+      await service.joinEvent(String(source._id), String(applicant), { demoReviewAllowed: true });
+      await service.joinEvent(String(source._id), String(privateApplicant), {});
+      const reviewer = { id: String(owner), role: 'ORGANISER' };
+      const requests = await service.listPracticeRequests(String(source._id), reviewer);
+      expect(requests).toHaveLength(1);
+      expect(Object.keys(requests[0]).sort()).toEqual(['id', 'name', 'workspace']);
+      await expect(service.listPracticeRequests(String(source._id), { id: String(student), role: 'ORGANISER' })).rejects.toThrow('Only the event organiser or admin may review requests');
+      await service.reviewPracticeRequest(String(source._id), requests[0].id, reviewer, 'APPROVED');
+      expect((await service.getEvent(String(source._id), String(applicant))).joined).toBe(true);
+      expect((await service.getEvent(String(source._id), String(privateApplicant))).joinRequestStatus).toBe('PENDING');
     } finally {
       await Event.deleteOne({ _id: source._id });
       await DemoEvent.deleteOne({ _id: source._id });

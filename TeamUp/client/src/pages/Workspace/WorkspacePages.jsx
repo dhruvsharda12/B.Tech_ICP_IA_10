@@ -68,13 +68,13 @@ function EventJoinRequests({ eventId }) {
   const q = useEventJoinRequests(eventId);
   const review = useReviewEventJoinRequest(eventId);
   return <section className="panel p-4 grid gap-3">
-    <h2>Hackathon join requests</h2><State query={q}/><ActionError mutation={review}/>
+    <h2>Hackathon join requests</h2>{useSession.getState().demo && <p className="muted text-sm">Demo requests and opted-in anonymous practice requests only. Real user identities remain private.</p>}<State query={q}/><ActionError mutation={review}/>
     {q.isSuccess && !q.data?.items?.length && <p className="muted">No pending requests.</p>}
     {q.data?.items?.map(r => <div key={r.id} className="flex flex-wrap items-center justify-between gap-2">
-      <div><strong>{r.name}</strong><p className="muted text-sm">{r.email} · {r.mode} · {r.needs.join(', ') || 'Any role'}</p></div>
+      <div><strong>{r.name}</strong><p className="muted text-sm">{r.workspace === 'PRACTICE' ? 'Opted-in practice request · identity protected' : `${r.email} · ${r.mode} · ${r.needs.join(', ') || 'Any role'}`}</p></div>
       <div className="actions">
-        <button className="primary" disabled={review.isPending} onClick={() => review.mutate({ requestId: r.id, status: 'APPROVED' })}>Approve</button>
-        <button className="secondary" disabled={review.isPending} onClick={() => review.mutate({ requestId: r.id, status: 'REJECTED' })}>Reject</button>
+        <button className="primary" disabled={review.isPending} onClick={() => review.mutate({ requestId: r.id, status: 'APPROVED', workspace: r.workspace })}>Approve</button>
+        <button className="secondary" disabled={review.isPending} onClick={() => review.mutate({ requestId: r.id, status: 'REJECTED', workspace: r.workspace })}>Reject</button>
       </div>
     </div>)}
   </section>;

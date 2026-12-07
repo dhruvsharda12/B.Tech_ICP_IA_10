@@ -27,6 +27,7 @@ const createEventSchema = z.object({
 const joinEventSchema = z.object({
   needs: z.array(z.enum(TEAM_ROLES)).max(8).default([]),
   mode: z.enum(['IN_PERSON', 'REMOTE', 'HYBRID']).default('HYBRID'),
+  demoReviewAllowed: z.boolean().optional(),
 }).strict();
 
 export function createEventsRoutes({ eventsService, requireAuth, optionalAuth }) {
@@ -90,10 +91,10 @@ export function createEventsRoutes({ eventsService, requireAuth, optionalAuth })
   );
 
   router.patch('/org/events/:id/join-requests/:requestId', requireAuth, requireRole('ORGANISER', 'ADMIN'),
-    validateBody(z.object({ status: z.enum(['APPROVED', 'REJECTED']) }).strict()),
+    validateBody(z.object({ status: z.enum(['APPROVED', 'REJECTED']), workspace: z.enum(['PRACTICE']).optional() }).strict()),
     asyncHandler(async (req, res) => {
       const data = await eventsService.reviewJoinRequest(parse(idSchema, req.params.id),
-        parse(idSchema, req.params.requestId), req.identity, req.body.status);
+        parse(idSchema, req.params.requestId), req.identity, req.body.status, req.body.workspace);
       res.json({ success: true, data });
     }),
   );

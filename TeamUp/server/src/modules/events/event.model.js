@@ -16,6 +16,8 @@ const joinRequestSchema = new Schema({
   mode: { type: String, enum: ['IN_PERSON', 'REMOTE', 'HYBRID'], default: 'HYBRID' },
   status: { type: String, enum: ['PENDING', 'APPROVED', 'REJECTED'], default: 'PENDING' },
   requestedAt: { type: Date, default: Date.now },
+  demoReviewAllowed: { type: Boolean, default: false },
+  reviewedInDemo: { type: Boolean, default: false },
   reviewedAt: Date,
   reviewedBy: Schema.Types.ObjectId,
 });

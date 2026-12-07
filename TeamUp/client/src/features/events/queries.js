@@ -22,6 +22,7 @@ export function useEvent(eventId) {
   return useQuery({
     queryKey: ['event', eventId],
     queryFn: () => publicFetch(`/events/${eventId}`),
+    refetchInterval: 15000,
     enabled: Boolean(eventId),
   });
 }
@@ -75,6 +76,7 @@ export function useEventJoinRequests(eventId) {
   return useQuery({
     queryKey: ['org', 'join-requests', eventId],
     queryFn: () => api(`/org/events/${eventId}/join-requests`),
+    refetchInterval: 10000,
     enabled: Boolean(eventId),
   });
 }
@@ -82,7 +84,7 @@ export function useEventJoinRequests(eventId) {
 export function useReviewEventJoinRequest(eventId) {
   const cache = useQueryClient();
   return useMutation({
-    mutationFn: ({ requestId, status }) => api(`/org/events/${eventId}/join-requests/${requestId}`, { method: 'PATCH', body: { status } }),
+    mutationFn: ({ requestId, status, workspace }) => api(`/org/events/${eventId}/join-requests/${requestId}`, { method: 'PATCH', body: { status, workspace } }),
     onSuccess: () => {
       for (const queryKey of [['org'], ['events'], ['event', eventId]]) void cache.invalidateQueries({ queryKey });
     },
