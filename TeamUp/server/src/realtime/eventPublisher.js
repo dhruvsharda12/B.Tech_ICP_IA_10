@@ -9,6 +9,9 @@ const allowedEvents = {
   INVITE_REJECTED: 'team:updated',
   TEAM_UPDATED: 'team:updated',
   ANNOUNCEMENT: null,
+  EVENT_JOIN_REQUEST: null,
+  EVENT_JOIN_APPROVED: null,
+  EVENT_JOIN_REJECTED: null,
 };
 
 const text = z.string().trim().min(1).max(500);
@@ -33,6 +36,9 @@ const payloadRules = {
   INVITE_REJECTED: invitation,
   TEAM_UPDATED: team,
   ANNOUNCEMENT: z.object({ eventId: idSchema, message: text }).strict(),
+  EVENT_JOIN_REQUEST: z.object({ eventId: idSchema, message: text }).strict(),
+  EVENT_JOIN_APPROVED: z.object({ eventId: idSchema, message: text }).strict(),
+  EVENT_JOIN_REJECTED: z.object({ eventId: idSchema, message: text }).strict(),
 };
 
 const publishInput = z.object({

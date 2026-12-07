@@ -45,6 +45,13 @@ export async function installDemo({ connection, server, env, reportError }) {
       { userId: aman, needs: ['BACKEND'] }, { userId: sara, needs: ['FRONTEND'] },
     ],
   } }, { upsert: true });
+  await Event.updateOne({ _id: oid('approval-event') }, { $setOnInsert: {
+    organiserId: oid('organiser@demo.com'), name: '[Demo] Request & Approval Hackathon',
+    description: 'Practice sending a join request and reviewing it as the demo organiser.',
+    startAt: new Date(now + 30 * day), endAt: new Date(now + 32 * day),
+    teamDeadline: new Date(now + 29 * day), teamMin: 2, teamMax: 4,
+    themes: ['AI', 'Design'], location: 'Demo Campus', participants: [],
+  } }, { upsert: true });
   const matchId = oid('match');
   await Match.updateOne({ _id: matchId }, { $setOnInsert: {
     eventId, users: [aman, sara], participants: [aman, sara], pairKey: 'demo:' + String(eventId), status: 'ACTIVE', targetType: 'USER',

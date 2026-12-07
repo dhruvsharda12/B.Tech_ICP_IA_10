@@ -337,7 +337,19 @@ describe('Member 4 HTTP and realtime contracts', () => {
         experienceLevel: 2, city: 'Pune', college: 'Demo College',
         links: { portfolio: 'https://example.test/portfolio' },
       }).expect(200);
+      const pending = await secured(session, 'post', '/events/' + eventId + '/join').send({}).expect(200);
+      expect(pending.body.data.event.joined).toBe(false);
+      expect(pending.body.data.event.joinRequestStatus).toBe('PENDING');
       await secured(session, 'post', '/events/' + eventId + '/join').send({}).expect(200);
+      await secured(session, 'get', '/org/events/' + eventId + '/join-requests').expect(403);
+      const requests = await secured(ownerSession, 'get', '/org/events/' + eventId + '/join-requests').expect(200);
+      expect(requests.body.data.items).toHaveLength(1);
+      const rid = requests.body.data.items[0].id;
+      await secured(ownerSession, 'patch', '/org/events/' + eventId + '/join-requests/' + rid).send({ status: 'APPROVED' }).expect(200);
+      const joined = await secured(session, 'get', '/events/' + eventId).expect(200);
+      expect(joined.body.data.event.joined).toBe(true);
+      const notices = await secured(session, 'get', '/notifications').expect(200);
+      expect(notices.body.data.items.some(n => n.type === 'EVENT_JOIN_APPROVED')).toBe(true);
     }
     const deck = await secured(builderA, 'get', '/events/' + eventId + '/deck').expect(200);
     expect(deck.body.data.items.map((item) => item.id)).toContain(builderB.user.id);

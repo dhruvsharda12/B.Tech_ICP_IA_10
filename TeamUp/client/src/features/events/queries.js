@@ -61,3 +61,21 @@ export function useBroadcastAnnouncement(eventId) {
     mutationFn: (body) => api(`/org/events/${eventId}/announcements`, { method: 'POST', body }),
   });
 }
+
+export function useEventJoinRequests(eventId) {
+  return useQuery({
+    queryKey: ['org', 'join-requests', eventId],
+    queryFn: () => api(`/org/events/${eventId}/join-requests`),
+    enabled: Boolean(eventId),
+  });
+}
+
+export function useReviewEventJoinRequest(eventId) {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: ({ requestId, status }) => api(`/org/events/${eventId}/join-requests/${requestId}`, { method: 'PATCH', body: { status } }),
+    onSuccess: () => {
+      for (const queryKey of [['org'], ['events'], ['event', eventId]]) void cache.invalidateQueries({ queryKey });
+    },
+  });
+}

@@ -10,6 +10,16 @@ const participantSchema = new Schema({
   joinedAt: { type: Date, default: Date.now },
 }, { _id: false });
 
+const joinRequestSchema = new Schema({
+  userId: { type: Schema.Types.ObjectId, required: true, ref: 'User' },
+  needs: { type: [String], enum: TEAM_ROLES, default: [] },
+  mode: { type: String, enum: ['IN_PERSON', 'REMOTE', 'HYBRID'], default: 'HYBRID' },
+  status: { type: String, enum: ['PENDING', 'APPROVED', 'REJECTED'], default: 'PENDING' },
+  requestedAt: { type: Date, default: Date.now },
+  reviewedAt: Date,
+  reviewedBy: Schema.Types.ObjectId,
+});
+
 const eventSchema = new Schema({
   organiserId: { type: Schema.Types.ObjectId, required: true, ref: 'User' },
   name: { type: String, required: true, trim: true, maxlength: 140 },
@@ -22,6 +32,7 @@ const eventSchema = new Schema({
   teamDeadline: { type: Date, required: true },
   location: { type: String, default: 'Hybrid', trim: true, maxlength: 120 },
   participants: { type: [participantSchema], default: [] },
+  joinRequests: { type: [joinRequestSchema], default: [] },
   createdAt: { type: Date, default: Date.now, immutable: true },
 }, { versionKey: false });
 

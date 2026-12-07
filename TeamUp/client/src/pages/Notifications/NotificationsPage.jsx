@@ -15,6 +15,9 @@ const labels = {
   INVITE_REJECTED: 'Invitation declined',
   TEAM_UPDATED: 'Team updated',
   ANNOUNCEMENT: 'Organiser announcement',
+  EVENT_JOIN_REQUEST: 'Hackathon join request',
+  EVENT_JOIN_APPROVED: 'Hackathon request approved',
+  EVENT_JOIN_REJECTED: 'Hackathon request rejected',
 };
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -71,6 +74,8 @@ export default function NotificationsPage() {
                   disabled={respond.isPending} onClick={() => respond.mutate({ inviteId: item.payload.inviteId, action })}>
                   {action === 'ACCEPT' ? 'Accept invitation' : 'Decline invitation'}
                 </button>)}
+              {item.type === 'EVENT_JOIN_REQUEST' && <Link to={'/org/events/' + item.payload.eventId}>Review requests</Link>}
+              {['EVENT_JOIN_APPROVED', 'EVENT_JOIN_REJECTED'].includes(item.type) && <Link to={'/events/' + item.payload.eventId}>View hackathon</Link>}
               {item.payload.matchId && <Link to={'/chat/' + item.payload.matchId}>Open conversation</Link>}
               {!item.readAt && <button className="secondary" type="button" disabled={mark.isPending}
                 onClick={() => mark.mutate(item.id)}>Mark as read</button>}

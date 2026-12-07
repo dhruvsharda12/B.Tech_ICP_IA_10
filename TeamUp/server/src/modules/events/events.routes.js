@@ -65,10 +65,11 @@ export function createEventsRoutes({ eventsService, requireAuth, optionalAuth })
   router.post(
     '/events/:id/join',
     requireAuth,
+    requireRole('BUILDER'),
     validateBody(joinEventSchema),
     asyncHandler(async (req, res) => {
       const event = await eventsService.joinEvent(parse(idSchema, req.params.id), req.identity.id, req.body);
-      res.json({ success: true, data: { event }, message: 'Joined hackathon' });
+      res.json({ success: true, data: { event }, message: event.joined ? 'Preferences updated' : 'Join request submitted' });
     }),
   );
 
@@ -78,6 +79,22 @@ export function createEventsRoutes({ eventsService, requireAuth, optionalAuth })
     asyncHandler(async (req, res) => {
       const event = await eventsService.leaveEvent(parse(idSchema, req.params.id), req.identity.id);
       res.json({ success: true, data: { event }, message: 'Left hackathon' });
+    }),
+  );
+
+  router.get('/org/events/:id/join-requests', requireAuth, requireRole('ORGANISER', 'ADMIN'),
+    asyncHandler(async (req, res) => {
+      const items = await eventsService.listJoinRequests(parse(idSchema, req.params.id), req.identity);
+      res.json({ success: true, data: { items } });
+    }),
+  );
+
+  router.patch('/org/events/:id/join-requests/:requestId', requireAuth, requireRole('ORGANISER', 'ADMIN'),
+    validateBody(z.object({ status: z.enum(['APPROVED', 'REJECTED']) }).strict()),
+    asyncHandler(async (req, res) => {
+      const data = await eventsService.reviewJoinRequest(parse(idSchema, req.params.id),
+        parse(idSchema, req.params.requestId), req.identity, req.body.status);
+      res.json({ success: true, data });
     }),
   );
 

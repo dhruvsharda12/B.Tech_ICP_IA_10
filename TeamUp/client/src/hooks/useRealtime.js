@@ -15,7 +15,7 @@ export function useRealtime(token) {
   useEffect(() => {
     if (!token) return undefined;
     const refresh = () => {
-      for (const queryKey of [conversationsKey, ['conversation'], notificationsKey, invitationsKey, ['messages']]) {
+      for (const queryKey of [conversationsKey, ['conversation'], notificationsKey, invitationsKey, ['messages'], ['events'], ['event'], ['org'], ['deck']]) {
         void cache.invalidateQueries({ queryKey });
       }
     };
@@ -45,6 +45,9 @@ export function useRealtime(token) {
       void cache.invalidateQueries({ queryKey: notificationsKey });
       void cache.invalidateQueries({ queryKey: conversationsKey });
       void cache.invalidateQueries({ queryKey: ['matches'] });
+      if (type?.startsWith('EVENT_JOIN_')) {
+        for (const queryKey of [['events'], ['event'], ['org'], ['deck']]) void cache.invalidateQueries({ queryKey });
+      }
       if (type === 'TEAM_INVITE' || type === 'TEAM_UPDATED') {
         void cache.invalidateQueries({ queryKey: invitationsKey });
         void cache.invalidateQueries({ queryKey: ['teams'] });

@@ -5,31 +5,39 @@ const { ObjectId } = mongoose.Types;
 
 
 // Stable, joinable practice spaces. No demo accounts or real user data are reset.
+const PRACTICE_OWNER = '7465616d7570000000000000';
+const DEMO_OWNER = '7c35fe7378b9177687d7d0ac';
 const PRACTICE_EVENTS = [
   { id: '7465616d7570000000000001', name: '[Demo] AI Innovation Sprint', description: 'Practice building AI tools and finding complementary teammates. Fictional event hosted by TeamUp.', themes: ['AI', 'DevTools'], location: 'Online practice space', days: 7 },
   { id: '7465616d7570000000000002', name: '[Demo] Campus Build Challenge', description: 'Practice forming a team around education and student-life projects. Fictional event.', themes: ['EdTech', 'Design'], location: 'Hybrid practice space', days: 14 },
   { id: '7465616d7570000000000003', name: '[Demo] GreenTech Hack Weekend', description: 'Explore sustainability ideas and rehearse team recruitment. Fictional event.', themes: ['Climate', 'IoT'], location: 'Online practice space', days: 21 },
+  { id: '35eddb7074d5c03b514641e4', name: '[Demo] Campus Innovation Hackathon', description: 'Fictional event to practice forming teams.', themes: ['AI', 'EdTech'], location: 'Demo Campus', days: 7 },
+  { id: '01d63281b89210e6d6b3cd6c', name: '[Demo] Request & Approval Hackathon', description: 'Practice sending a join request and reviewing it with an organiser.', themes: ['AI', 'Design'], location: 'Demo Campus', days: 30 },
 ];
 
 async function ensurePracticeEvents(Event) {
-  if (process.env.ENABLE_PRACTICE_EVENTS !== 'true') return;
+  const demo = Event.db.name.startsWith('teamup_public_demo_');
+  if (!demo && process.env.ENABLE_PRACTICE_EVENTS !== 'true') return;
+  const organiserId = new ObjectId(demo ? DEMO_OWNER : PRACTICE_OWNER);
   const day = 86400000;
   const now = Date.now();
   await Promise.all(PRACTICE_EVENTS.map(({ id, days, ...details }) =>
     Event.updateOne({ _id: new ObjectId(id) }, { $setOnInsert: {
-      ...details, organiserId: new ObjectId('7465616d7570000000000000'),
+      ...details, organiserId,
       startAt: new Date(now + days * day), endAt: new Date(now + (days + 2) * day),
       teamDeadline: new Date(now + (days - 1) * day), teamMin: 2, teamMax: 4, participants: [],
     } }, { upsert: true })
   ));
+  if (demo) await Event.updateMany({ _id: { $in: PRACTICE_EVENTS.map(e => new ObjectId(e.id)) }, organiserId: new ObjectId(PRACTICE_OWNER) }, { $set: { organiserId } });
 }
 
-export function createEventsService({ Event, Team }) {
+export function createEventsService({ Event, Team, User, publisher }) {
   function viewEvent(event, userId, myTeam) {
     const participant = userId
       ? (event.participants ?? []).find((p) => String(p.userId) === String(userId))
       : null;
-    const deadlinePassed = new Date(event.teamDeadline).getTime() <= Date.now();
+    const request = userId ? (event.joinRequests ?? []).find((r) => String(r.userId) === String(userId)) : null;
+    const deadlinePassed = Math.min(new Date(event.teamDeadline).getTime(), new Date(event.endAt).getTime()) <= Date.now();
     return {
       id: String(event._id),
       organiserId: String(event.organiserId),
@@ -44,8 +52,9 @@ export function createEventsService({ Event, Team }) {
       location: event.location ?? 'Hybrid',
       participantCount: event.participants?.length ?? 0,
       joined: Boolean(participant),
-      myNeeds: participant?.needs ?? [],
-      myMode: participant?.mode ?? 'HYBRID',
+      joinRequestStatus: participant ? 'APPROVED' : request?.status === 'APPROVED' ? null : request?.status ?? null,
+      myNeeds: participant?.needs ?? request?.needs ?? [],
+      myMode: participant?.mode ?? request?.mode ?? 'HYBRID',
       myTeamId: myTeam ? String(myTeam._id) : null,
       deadlinePassed,
       createdAt: event.createdAt,
@@ -99,22 +108,100 @@ export function createEventsService({ Event, Team }) {
     return viewEvent(event, organiserId, null);
   }
 
-  async function joinEvent(eventId, userId, { needs = [], mode = 'HYBRID' } = {}) {
-    const event = await Event.findById(eventId);
-    if (!event) throw new ApiError(404, 'EVENT_NOT_FOUND', 'Hackathon event not found');
-    const uid = new ObjectId(userId);
-    const existing = event.participants.find((p) => p.userId.equals(uid));
-    if (existing) {
-      existing.needs = [...new Set(needs)];
-      existing.mode = mode;
-    } else {
-      event.participants.push({ userId: uid, needs: [...new Set(needs)], mode, joinedAt: new Date() });
+  function checkDeadline(event) {
+    if (new Date(event.teamDeadline).getTime() <= Date.now() || new Date(event.endAt).getTime() <= Date.now()) {
+      throw new ApiError(409, 'EVENT_CLOSED', 'Hackathon registration is closed');
     }
-    await event.save();
-    const myTeam = Team
-      ? await Team.findOne({ eventId: event._id, 'members.userId': uid }).select('_id').lean()
-      : null;
-    return viewEvent(event, userId, myTeam);
+  }
+
+  function checkReviewer(event, actor) {
+    if (actor.role !== 'ADMIN' && (actor.role !== 'ORGANISER' || String(event.organiserId) !== String(actor.id))) {
+      throw new ApiError(403, 'FORBIDDEN', 'Only the event organiser or admin may review requests');
+    }
+  }
+
+  async function dispatchNotice(notice) {
+    if (notice) await publisher.dispatch(notice).catch(() => {});
+  }
+
+  async function joinEvent(eventId, userId, { needs = [], mode = 'HYBRID' } = {}) {
+    const uid = new ObjectId(userId);
+    let notices = [];
+    await Event.db.transaction(async (session) => {
+      notices = [];
+      const event = await Event.findById(eventId).session(session);
+      if (!event) throw new ApiError(404, 'EVENT_NOT_FOUND', 'Hackathon event not found');
+      checkDeadline(event);
+      const existing = event.participants.find((p) => p.userId.equals(uid));
+      if (existing) {
+        existing.needs = [...new Set(needs)];
+        existing.mode = mode;
+      } else {
+        const pending = event.joinRequests.find((r) => r.userId.equals(uid));
+        if (pending?.status === 'PENDING') return;
+        if (pending?.status === 'REJECTED') throw new ApiError(409, 'REQUEST_REJECTED', 'Your request was rejected');
+        if (pending) event.joinRequests.pull(pending._id);
+        event.joinRequests.push({ userId: uid, needs: [...new Set(needs)], mode, status: 'PENDING' });
+        const request = event.joinRequests[event.joinRequests.length - 1];
+        if (publisher) {
+          const recipients = String(event.organiserId) === PRACTICE_OWNER
+            ? (await User.find({ role: 'ADMIN', isBanned: { $ne: true } }).select('_id').session(session).lean()).map(u => String(u._id))
+            : [String(event.organiserId)];
+          for (const recipientId of recipients) notices.push(await publisher.record({
+            recipientId, type: 'EVENT_JOIN_REQUEST', dedupeKey: 'event-join:' + request._id,
+            payload: { eventId, message: 'A student requested to join ' + event.name },
+          }, session));
+        }
+      }
+      await event.save({ session });
+    });
+    await Promise.all(notices.map(dispatchNotice));
+    return getEvent(eventId, userId);
+  }
+
+  async function listJoinRequests(eventId, actor) {
+    const event = await Event.findById(eventId).lean();
+    if (!event) throw new ApiError(404, 'EVENT_NOT_FOUND', 'Hackathon event not found');
+    checkReviewer(event, actor);
+    const pending = (event.joinRequests ?? []).filter((r) => r.status === 'PENDING');
+    const users = await User.find({ _id: { $in: pending.map((r) => r.userId) } }).select('name displayName email').lean();
+    const byId = new Map(users.map((u) => [String(u._id), u]));
+    return pending.map((r) => {
+      const u = byId.get(String(r.userId));
+      return { id: String(r._id), userId: String(r.userId), name: u?.displayName || u?.name || 'Student',
+        email: u?.email ?? '', needs: r.needs, mode: r.mode, requestedAt: r.requestedAt };
+    });
+  }
+
+  async function reviewJoinRequest(eventId, requestId, actor, status) {
+    let notice;
+    await Event.db.transaction(async (session) => {
+      notice = null;
+      const event = await Event.findById(eventId).session(session);
+      if (!event) throw new ApiError(404, 'EVENT_NOT_FOUND', 'Hackathon event not found');
+      checkReviewer(event, actor);
+      const request = event.joinRequests.id(requestId);
+      if (!request) throw new ApiError(404, 'REQUEST_NOT_FOUND', 'Join request not found');
+      if (request.status === status) return;
+      if (request.status !== 'PENDING') throw new ApiError(409, 'REQUEST_REVIEWED', 'Request has already been reviewed');
+      if (status === 'APPROVED') {
+        checkDeadline(event);
+        if (!event.participants.some((p) => p.userId.equals(request.userId))) {
+          event.participants.push({ userId: request.userId, needs: request.needs, mode: request.mode, joinedAt: new Date() });
+        }
+      }
+      request.status = status;
+      request.reviewedAt = new Date();
+      request.reviewedBy = new ObjectId(actor.id);
+      await event.save({ session });
+      if (publisher) notice = await publisher.record({
+        recipientId: String(request.userId), type: status === 'APPROVED' ? 'EVENT_JOIN_APPROVED' : 'EVENT_JOIN_REJECTED',
+        dedupeKey: 'event-review:' + requestId,
+        payload: { eventId, message: 'Your request to join ' + event.name + ' was ' + status.toLowerCase() },
+      }, session);
+    });
+    await dispatchNotice(notice);
+    return { status };
   }
 
   async function leaveEvent(eventId, userId) {
@@ -132,5 +219,5 @@ export function createEventsService({ Event, Team }) {
     return viewEvent(event, userId, null);
   }
 
-  return { listEvents, getEvent, createEvent, joinEvent, leaveEvent };
+  return { listEvents, getEvent, createEvent, joinEvent, leaveEvent, listJoinRequests, reviewJoinRequest };
 }

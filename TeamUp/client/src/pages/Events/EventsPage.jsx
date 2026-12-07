@@ -154,6 +154,7 @@ export function EventsPage() {
                   {ev.location} · {ev.participantCount} builders · Teams {ev.teamMin}–{ev.teamMax}
                 </p>
               </div>
+              {!ev.joined && ev.joinRequestStatus && <span className="text-xs font-bold">Request: {ev.joinRequestStatus}</span>}
               {ev.joined && (
                 <span className="rounded-full bg-[#22c55e]/15 text-[#15803d] px-2.5 py-0.5 text-xs font-bold">
                   Joined
@@ -246,7 +247,7 @@ export function EventDetailPage() {
       {user?.role === 'BUILDER' && (
         <section className="panel p-5 grid gap-4">
           <h2 className="text-base font-extrabold">
-            {ev.joined ? 'Update your team needs for this hackathon' : 'Join this hackathon'}
+            {ev.joined ? 'Update your team needs for this hackathon' : 'Request to join this hackathon'}
           </h2>
           <div className="flex flex-wrap gap-1.5">
             {ROLES.map((r) => (
@@ -272,16 +273,19 @@ export function EventDetailPage() {
               <option value="REMOTE">Remote</option>
             </select>
           </label>
+          {!ev.joined && ev.joinRequestStatus === 'PENDING' && <p role="status">Request pending — waiting for organiser approval.</p>}
+          {!ev.joined && ev.joinRequestStatus === 'REJECTED' && <p role="status">Your join request was rejected.</p>}
+          {ev.deadlinePassed && <p className="muted">Registration is closed.</p>}
           {joinEvent.isError && <p className="feedback text-sm">{joinEvent.error.message}</p>}
           {leaveEvent.isError && <p className="feedback text-sm">{leaveEvent.error.message}</p>}
           <div className="actions">
             <button
               type="button"
               className="primary"
-              disabled={joinEvent.isPending}
+              disabled={joinEvent.isPending || ev.deadlinePassed || (!ev.joined && ['PENDING', 'REJECTED'].includes(ev.joinRequestStatus))}
               onClick={() => joinEvent.mutate({ needs, mode })}
             >
-              {ev.joined ? 'Update preferences' : 'Join hackathon'}
+              {ev.joined ? 'Update preferences' : ev.joinRequestStatus === 'PENDING' ? 'Request sent' : ev.joinRequestStatus === 'REJECTED' ? 'Request rejected' : 'Request to join'}
             </button>
             {ev.joined && !ev.myTeamId && (
               <button type="button" className="secondary" disabled={leaveEvent.isPending} onClick={() => leaveEvent.mutate()}>

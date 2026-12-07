@@ -90,6 +90,11 @@ describe('Concurrency & End-to-End Domain Contracts', () => {
         .set('Authorization', `Bearer ${acct.accessToken}`)
         .send({ needs: ['BACKEND', 'DESIGN'] })
         .expect(200);
+      const pending = await request(server).get(`/api/v1/org/events/${eventId}/join-requests`)
+        .set('Authorization', `Bearer ${org.accessToken}`).expect(200);
+      const joinRequest = pending.body.data.items.find(r => r.userId === acct.user.id);
+      await request(server).patch(`/api/v1/org/events/${eventId}/join-requests/${joinRequest.id}`)
+        .set('Authorization', `Bearer ${org.accessToken}`).send({ status: 'APPROVED' }).expect(200);
     }
 
     // Privacy check: contact links hidden before match

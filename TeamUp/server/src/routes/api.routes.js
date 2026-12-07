@@ -70,7 +70,7 @@ export async function installDomainModules({ app, connection, realtimeModels, re
   });
   const skillsService = createSkillsService({ Skill });
   const profileService = createProfileService({ User, Profile, Skill, Match, safety: realtime.safety });
-  const eventsService = createEventsService({ Event, Team });
+  const eventsService = createEventsService({ Event, Team, User, publisher: realtime.publisher });
   const deckService = createDeckService({
     User,
     Event,
